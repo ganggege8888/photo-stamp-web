@@ -1,0 +1,3778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#16181c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="照片标注">
+<title>照片标注 v7.1.4</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Microsoft YaHei','HarmonyOS Sans SC','PingFang SC',sans-serif;background:#16181c;color:#f1f3f5;min-height:100vh;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+
+/* 顶部标题栏 */
+.hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 6px}
+.hd h1{font-size:18px;font-weight:700;letter-spacing:.4px;display:flex;align-items:center;gap:6px}
+.hd .ver{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:#262b36;color:#93c5fd;border:1px solid #374151}
+.hd .badge{font-size:11px;padding:3px 9px;border-radius:999px;background:rgba(46,213,115,.14);color:#2ed573;border:1px solid rgba(46,213,115,.3)}
+.hd .badge.priv{background:rgba(0,194,235,.12);color:#52ddff;border-color:rgba(0,194,235,.3)}
+.hd-acts{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+
+/* 按钮通用 */
+.btn{padding:8px 13px;min-height:36px;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;background:#343a46;color:#eef1f6;transition:.15s;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.btn:hover{filter:brightness(1.12)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
+.btn.b1{background:#00c2eb;color:#081217}
+.btn.b2{background:#26c468;color:#061a0e}
+.btn.b3{background:#3b82f6;color:#fff}
+.btn.b4{background:#4b5563;color:#f3f4f6}
+.btn.warn{background:#f59e0b;color:#111827}
+.btn.danger{background:#c0392b;color:#fff}
+.btn.sm{padding:6px 10px;min-height:32px;font-size:12px}
+
+/* 上传区 */
+.up-wrap{margin:10px 16px;display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.up{flex:1;min-width:220px;text-align:center;padding:20px 16px;border:2px dashed #424854;border-radius:14px;cursor:pointer;transition:.2s;background:#1d2026}
+.up:hover,.up.drag{border-color:#00d4ff;background:rgba(0,212,255,.07)}
+.up.busy{opacity:.55;pointer-events:none}
+.up input,.cam-btn input{display:none}
+.up .ico{font-size:30px;margin-bottom:4px}
+.up .t1{font-size:15px;color:#e2e6ee;font-weight:600}
+.up .t2{font-size:12px;color:#8e96a4;margin-top:4px}
+.up .err-tip{font-size:12px;color:#ffb142;margin-top:8px;display:none;line-height:1.5}
+.cam-btn{width:118px;border:2px solid #2f4f5f;border-radius:14px;background:linear-gradient(160deg,#1d2d3a,#18202a);color:#7dd3fc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-size:13px;font-weight:700;padding:12px;transition:.15s}
+.cam-btn:hover{border-color:#00c2eb;background:#203444}
+.cam-btn .cico{font-size:28px}
+.cam-btn.busy{opacity:.45;pointer-events:none}
+
+/* 主操作栏 */
+.tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin:0 16px 10px;background:#1d2026;border-radius:12px;border:1px solid #2b303a}
+.tb .sep{width:1px;height:20px;background:#323844;margin:0 2px}
+.tb .fmt{display:flex;align-items:center;gap:6px;font-size:12px;color:#cbd2dc}
+.tb select{background:#272c35;color:#f1f3f5;border:1px solid #404756;border-radius:7px;padding:7px 8px;min-height:36px;font-size:12px;cursor:pointer}
+.tb select:disabled{opacity:.45;cursor:not-allowed}
+.tb .ct{font-size:12px;color:#9aa3b2;margin-left:auto}
+
+/* 状态提示 */
+.st{display:none;text-align:center;padding:9px 14px;margin:0 16px 10px;border-radius:8px;font-size:13px;line-height:1.5}
+.st.ok{display:block;background:rgba(46,213,115,.15);color:#3ee385;border:1px solid rgba(46,213,115,.3)}
+.st.er{display:block;background:rgba(231,76,60,.16);color:#ff6b6b;border:1px solid rgba(231,76,60,.35)}
+.st.info{display:block;background:rgba(0,194,235,.14);color:#4de3ff;border:1px solid rgba(0,194,235,.3)}
+
+/* 照片网格 */
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:4px 16px 20px}
+.gr.busy{pointer-events:none;opacity:.75}
+.gr .cd{background:#20242c;border-radius:10px;overflow:hidden;cursor:pointer;border:2px solid #2b303a;position:relative;transition:.15s}
+.gr .cd:hover{border-color:#00c2eb;transform:translateY(-1px)}
+.gr .cd img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#fff}
+.gr .cd .meta{padding:7px 8px}
+.gr .cd .nm{font-size:12px;color:#dde2eb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr .cd .sub{font-size:10px;color:#8e96a4;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr .cd .mk{position:absolute;top:6px;left:6px;font-size:10px;padding:2px 6px;border-radius:4px;font-weight:600;z-index:2;background:rgba(0,0,0,.68);color:#f3b54a}
+.gr .cd.done{border-color:#26c468}
+.gr .cd.done .mk{background:#26c468;color:#052210}
+.gr .cd .del{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(0,0,0,.74);color:#fff;font-size:15px;line-height:28px;text-align:center;cursor:pointer;z-index:3;transition:.15s}
+.gr .cd .del:hover{background:#e74c3c}
+
+.empty{text-align:center;color:#747d8c;font-size:13px;padding:24px 16px}
+
+/* ===== 编辑器 ===== */
+.ed{display:none;position:fixed;inset:0;z-index:9999;background:#0b0d10;flex-direction:column}
+.ed.on{display:flex}
+.ed-top{display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:#14171d;border-bottom:1px solid #272c36;flex-shrink:0;flex-wrap:wrap}
+.ed-top .nm{font-size:13px;color:#dfe4ec;flex:1;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-top .idx{font-size:12px;color:#8e96a4}
+
+.ed-wrap{flex:1;position:relative;overflow:hidden;background:#0d0f13;display:flex;align-items:center;justify-content:center;padding:10px;user-select:none;min-height:170px}
+.ed-wrap canvas{display:block;max-width:100%;max-height:100%;cursor:grab;touch-action:none;box-shadow:0 8px 30px rgba(0,0,0,.6);background:repeating-conic-gradient(#2c313a 0% 25%,#1e2229 0% 50%) 50% / 16px 16px;outline:none}
+.ed-wrap canvas:focus{box-shadow:0 0 0 2px rgba(0,194,235,.5),0 8px 30px rgba(0,0,0,.6)}
+.ed-wrap canvas.dragging{cursor:grabbing}
+.ed-hint{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.74);color:#c9d1dc;font-size:11px;padding:4px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}
+
+/* 编辑器底部标签页控制区 */
+.ed-bot{display:flex;flex-direction:column;background:#14171d;border-top:1px solid #272c36;flex-shrink:0;max-height:48vh}
+.ed-tabs{display:flex;border-bottom:1px solid #262c38;background:#11141a;flex-shrink:0}
+.ed-tab{flex:1;padding:9px 8px;border:none;background:transparent;color:#94a3b8;font-size:13px;font-weight:700;cursor:pointer;border-bottom:2px solid transparent;transition:.15s}
+.ed-tab.ac{color:#52ddff;border-bottom-color:#00c2eb;background:#171c24}
+.ed-panel{display:none;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));overflow-y:auto;-webkit-overflow-scrolling:touch;gap:8px;flex-direction:column}
+.ed-panel.on{display:flex}
+
+.ed-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ed-row .flbl{font-size:12px;color:#9aa3b2;min-width:52px;white-space:nowrap}
+.ed-row input[type=text],.ed-row textarea{padding:7px 10px;min-height:36px;border:1px solid #3c4352;border-radius:7px;background:#22262f;color:#fff;font-size:13px;min-width:150px;flex:1;font-family:inherit}
+.ed-row textarea{min-height:46px;resize:vertical;line-height:1.4}
+.ed-row input[type=text]:focus,.ed-row textarea:focus{outline:none;border-color:#00c2eb}
+.ed-row .dt{background:#262b35;border:1px solid #3d4454;border-radius:6px;padding:6px 9px;min-height:34px;color:#52ddff;font-size:12px;cursor:pointer;white-space:nowrap}
+.ed-row .dt:hover{background:#313847}
+.ed-row .dt.geo{color:#4ade80;border-color:#265b3d}
+.ed-row .dt.fmt{color:#ffd166;border-color:#5b4d2b}
+.ed-row .chk{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#cbd2dc;cursor:pointer;padding:4px 8px;background:#1d2129;border:1px solid #2c323f;border-radius:6px;min-height:34px}
+.ed-row .chk input{width:15px;height:15px;accent-color:#00c2eb}
+.ed-row .grp{display:flex;align-items:center;gap:4px;background:#1d2129;padding:4px 6px;border-radius:7px;border:1px solid #2c323f;flex-wrap:wrap}
+.ed-row .grp-lbl{font-size:11px;color:#8e96a4;margin-right:2px;white-space:nowrap}
+.ed-row .chip{background:transparent;border:1px solid transparent;border-radius:5px;padding:6px 9px;min-height:32px;color:#cbd2dc;font-size:12px;cursor:pointer;white-space:nowrap}
+.ed-row .chip:hover{background:#2d3340}
+.ed-row .chip.ac{background:#00c2eb;color:#071318;font-weight:700}
+.ed-row label.rng{color:#b8c0cc;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:6px;background:#1d2129;padding:5px 8px;border-radius:7px;border:1px solid #2c323f}
+.ed-row input[type=range]{width:104px;height:24px;accent-color:#00c2eb}
+.ed-row .val{display:inline-block;min-width:34px;text-align:right;color:#52ddff;font-weight:600}
+.ed-row .clr{width:26px;height:26px;border-radius:50%;border:2px solid #444;cursor:pointer;flex-shrink:0;transition:.12s}
+.ed-row .clr.ac{border-color:#00d4ff;box-shadow:0 0 0 2px rgba(0,212,255,.35);transform:scale(1.1)}
+.ed-msg{font-size:12px;color:#ffd166;width:100%}
+
+/* 更多工程项折叠框 */
+details.more-box{background:#1a1e26;border:1px solid #2b3240;border-radius:8px;padding:6px 10px}
+details.more-box summary{font-size:12px;font-weight:600;color:#93c5fd;cursor:pointer;padding:3px 0;list-style:none}
+details.more-box summary::-webkit-details-marker{display:none}
+details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d;padding-bottom:6px}
+.more-grid{display:flex;flex-direction:column;gap:8px}
+.wchips{display:flex;gap:4px;flex-wrap:wrap}
+.wchips button{background:#252b37;border:1px solid #394254;border-radius:5px;padding:4px 8px;color:#cbd5e1;font-size:11px;cursor:pointer}
+.wchips button:hover{border-color:#00c2eb;color:#fff}
+.recent-bar{display:none;align-items:center;gap:5px;flex-wrap:wrap;padding-left:60px}
+.recent-bar.on{display:flex}
+.recent-lbl{font-size:11px;color:#8e96a4;white-space:nowrap}
+.rchip{background:#222836;border:1px solid #364055;border-radius:999px;padding:3px 9px;color:#cbd5e1;font-size:11px;cursor:pointer;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rchip:hover{border-color:#00c2eb;color:#fff;background:#283446}
+.rchip.clr-btn{background:transparent;border-color:#4b5563;color:#94a3b8}
+.rchip.clr-btn:hover{border-color:#ef4444;color:#fca5a5}
+.recent-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-left:60px;font-size:11px;color:#8e96a4}
+.recent-ctrl label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:#cbd2dc}
+.recent-ctrl input{width:14px;height:14px;accent-color:#00c2eb}
+
+/* 快捷调时间条 */
+.tbar{display:none;align-items:center;gap:6px;flex-wrap:wrap;background:#1a1e26;border:1px solid #2b3240;border-radius:8px;padding:6px 8px}
+.tbar.on{display:flex}
+.tbar-segs{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.tseg{background:#252b37;border:1px solid #394254;border-radius:6px;padding:5px 8px;min-height:32px;color:#dfe5ef;font-size:13px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
+.tseg.ac{background:#00c2eb;color:#061318;border-color:#52ddff;box-shadow:0 0 0 2px rgba(0,194,235,.28)}
+.tbar-ops{display:flex;align-items:center;gap:5px;margin-left:auto;flex-wrap:wrap}
+.tbtn{background:#2c3342;border:1px solid #424c60;border-radius:7px;padding:5px 11px;min-height:34px;min-width:40px;color:#f1f5f9;font-size:14px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.tbtn:active{background:#00c2eb;color:#061318}
+.tbtn.step{background:#233348;border-color:#3b82f6;color:#7dd3fc;min-width:48px}
+.tbtn.cal{font-size:12px;font-weight:600;background:#262b35;color:#ffd166;border-color:#5b4d2b;position:relative;overflow:hidden}
+.tbtn.cal input[type=datetime-local]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.kbd-tip{font-size:11px;color:#7dd3fc;margin-left:4px;white-space:nowrap}
+@media(pointer:coarse){.kbd-tip{display:none}}
+
+/* 存到相册全屏预览层 */
+.sv-ov{display:none;position:fixed;inset:0;z-index:10020;background:#111318;flex-direction:column}
+.sv-ov.on{display:flex}
+.sv-top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:#171a21;border-bottom:1px solid #2b303a;flex-shrink:0;flex-wrap:wrap}
+.sv-top .sv-title{font-size:14px;font-weight:700;color:#f1f3f5;flex:1;min-width:120px}
+.sv-body{flex:1;overflow-y:auto;padding:12px 14px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+.sv-guide{background:rgba(38,196,104,.13);border:1px solid rgba(38,196,104,.35);border-radius:10px;padding:10px 12px;font-size:13px;color:#d8f8e5;line-height:1.65}
+.sv-guide strong{color:#4ade80}
+.sv-card{background:#1b1f27;border:1px solid #2d3340;border-radius:12px;overflow:hidden}
+.sv-card-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#222732;font-size:12px;color:#cbd2dc;flex-wrap:wrap}
+.sv-card-hd .sv-sz{color:#52ddff;font-weight:600}
+.sv-img-wrap{background:#0b0d10;display:flex;align-items:center;justify-content:center;padding:8px}
+.sv-img-wrap img{display:block;max-width:100%;max-height:62vh;height:auto;border-radius:6px;-webkit-touch-callout:default !important;-webkit-user-select:auto !important;user-select:auto !important;touch-action:auto !important;pointer-events:auto !important}
+.sv-card-ft{display:flex;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap;border-top:1px solid #282e3a}
+.sv-card-ft .sv-tip{font-size:12px;color:#ffd166;flex:1;min-width:150px}
+
+/* 自定义弹窗 */
+.modal-bg{display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:16px}
+.modal-bg.on{display:flex}
+.modal{background:#1f242d;border:1px solid #343c4a;border-radius:14px;max-width:460px;width:100%;padding:18px 20px;box-shadow:0 16px 40px rgba(0,0,0,.55);max-height:85vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:10px;color:#fff}
+.modal p{font-size:13px;color:#cbd2dc;line-height:1.7;margin-bottom:16px;white-space:pre-line}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+
+@media(max-width:640px){
+  .hd-acts{margin-left:0;width:100%}
+  .cam-btn{width:100%;flex-direction:row;padding:10px}
+  .gr{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ed-hint{display:none}
+  .tb .sep{display:none}
+  .tb .ct{margin-left:0;width:100%}
+}
+@media(max-height:560px){
+  .ed-wrap{min-height:90px;padding:4px}
+  .ed-bot{max-height:64vh}
+}
+</style>
+</head>
+<body>
+
+<div class="hd">
+  <h1>📷 照片标注 <span class="ver" id="verTag">v7.1.4</span></h1>
+  <span class="badge priv" id="offBadge">北京时间 · 正在准备离线模式...</span>
+  <div class="hd-acts">
+    <button class="btn sm b4" id="btnCheckUpdate">🔄 检查更新</button>
+    <button class="btn sm b3" id="btnInstallApp">📲 放到桌面</button>
+  </div>
+</div>
+
+<!-- 上传与拍照区 -->
+<div class="up-wrap">
+  <div class="up" id="up">
+    <div class="ico">🖼️</div>
+    <div class="t1">点这里选照片（可一次选多张）</div>
+    <div class="t2">照片只在你本机处理，不上传网络 · 自动清除原图信息</div>
+    <div class="err-tip" id="errTip"></div>
+    <input type="file" id="fi" accept="image/jpeg,image/png,image/webp,image/bmp,image/gif" multiple>
+  </div>
+  <label class="cam-btn" id="camBtn" title="直接打开手机相机拍完就标注">
+    <span class="cico">📸</span>
+    <span>直接拍照</span>
+    <input type="file" id="fiCam" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment">
+  </label>
+</div>
+
+<!-- 主操作栏（极简清晰，一眼看懂） -->
+<div class="tb">
+  <button class="btn b1" id="btnApplyMenu" title="把刚才调好的样式、地点或时间一键同步到所有照片">✨ 统一套用到全部</button>
+  <label class="fmt">画质
+    <select id="expFmt">
+      <option value="jpeg" selected>高清省空间 JPG（推荐）</option>
+      <option value="png">原画无损 PNG（体积大）</option>
+    </select>
+  </label>
+  <button class="btn b2" id="btnSaveGallery" title="生成成品大图，手机长按直接存进相册">📱 存到相册</button>
+  <button class="btn b2" id="btnExportZip">💾 导出照片</button>
+  <button class="btn b3" id="btnShareFiles" style="display:none">📤 发微信/分享</button>
+  <button class="btn b3" id="btnExportEach" title="选文件夹保存或逐张下载">📂 选文件夹保存</button>
+  <button class="btn danger" id="btnClear">🗑️ 清空</button>
+  <span class="ct" id="ctr">0 张照片</span>
+</div>
+
+<div class="st" id="st"></div>
+<div class="gr" id="gr"></div>
+<div class="empty" id="emptyTip">第 1 步：点上方选照片 → 第 2 步：点照片改时间/地点/文字 → 第 3 步：存到相册或导出。</div>
+
+<!-- 编辑器弹窗 -->
+<div class="ed" id="ed">
+  <div class="ed-top">
+    <button class="btn sm danger" id="btnEdClose">✕ 返回</button>
+    <button class="btn sm b4" id="btnPrev">◀ 上一张</button>
+    <button class="btn sm b4" id="btnNext">下一张 ▶</button>
+    <span class="nm" id="edNm"></span>
+    <span class="idx" id="edIdx"></span>
+    <button class="btn sm b2" id="btnEdSave">✅ 完成保存</button>
+  </div>
+
+  <div class="ed-wrap" id="edWrap">
+    <canvas id="edC" tabindex="0"></canvas>
+    <div class="ed-hint">按住文字可拖动 · 电脑：←→↑↓ 调时间/微调位置 · PageUp/Down 换图 · Ctrl+S / Enter 保存</div>
+  </div>
+
+  <div class="ed-bot">
+    <div class="ed-tabs" id="edTabs">
+      <button type="button" class="ed-tab ac" data-tab="content">1. 填内容</button>
+      <button type="button" class="ed-tab" data-tab="template">2. 选样式</button>
+      <button type="button" class="ed-tab" data-tab="layout">3. 位置大小</button>
+    </div>
+
+    <!-- 标签页 1：填内容（时间 / 文字 / 地点 / 经纬度） -->
+    <div class="ed-panel on" data-panel="content">
+      <div class="ed-row">
+        <span class="flbl">时间</span>
+        <input type="text" id="edTxt" placeholder="时间日期（可点右侧按钮快速填入）">
+        <button type="button" class="dt" id="btnTimeFull">📅 当前时间</button>
+        <button type="button" class="dt" id="btnTimeDate">📆 只要日期</button>
+        <button type="button" class="dt" id="btnTimeHM">🕒 只要时间</button>
+        <label class="chk" title="自动在日期后加上星期几">
+          <input type="checkbox" id="edWeek"> 带星期
+        </label>
+      </div>
+
+      <div class="tbar" id="timeBar">
+        <div class="tbar-segs" id="timeSegs"></div>
+        <div class="tbar-ops">
+          <button class="tbtn" type="button" id="btnSegPrev" title="切到上一段">◀</button>
+          <button class="tbtn step" type="button" id="btnSegMinus" title="减 1（可按住连减）">➖</button>
+          <button class="tbtn step" type="button" id="btnSegPlus" title="加 1（可按住连加）">➕</button>
+          <button class="tbtn" type="button" id="btnSegNext" title="切到下一段">▶</button>
+          <label class="tbtn cal" title="用日历滚轮快速选日期">🗓️ 日历
+            <input type="datetime-local" id="dtPicker" step="1">
+          </label>
+          <span class="kbd-tip">键盘 ← → 切项 · ↑ ↓ 改数字</span>
+        </div>
+      </div>
+
+      <div class="ed-row">
+        <span class="flbl">写文字</span>
+        <textarea id="edNote" rows="1" placeholder="写你要加的文字或备注（不写就不显示）"></textarea>
+      </div>
+      <div class="recent-bar" id="recentNoteBar"></div>
+
+      <div class="ed-row">
+        <span class="flbl">写地点</span>
+        <input type="text" id="edLoc" placeholder="例如：上海市 浦东新区 / 宁波舟山港（不写就不显示）">
+      </div>
+      <div class="recent-bar" id="recentLocBar"></div>
+      <div class="recent-ctrl">
+        <label title="默认开启（仅存本机浏览器，地点与文字最多各 6 条、两项合计不超 2048 字符，自动拦截常见经纬度但无法保证识别全部非标准写法；敏感位置请取消勾选关闭或随时清空）">
+          <input type="checkbox" id="chkRememberRecent" checked> 默认记住常用短地点/文字（仅存本机，可随时关闭）
+        </label>
+        <button type="button" class="rchip clr-btn" id="btnClearAllRecent" title="清空本机记住的全部常用地点与常用文字">🗑️ 清空全部常用记录</button>
+      </div>
+
+      <div class="ed-row">
+        <span class="flbl">经纬度</span>
+        <input type="text" id="edCoord" placeholder="例如：31.2304°N, 121.4737°E（可手输或点右侧读取）">
+        <button type="button" class="dt geo" id="btnGetGps" title="读取本机 GPS 填入经纬度，不上传第三方">📍 读本机定位</button>
+        <button type="button" class="dt fmt" id="btnToggleCoordFmt" title="在小数和度分秒之间一键切换">🔄 换格式</button>
+      </div>
+
+      <details class="more-box" id="moreFields">
+        <summary>➕ 更多可选信息（标题 / 天气 / 海拔 / 记录人，不用可不管）</summary>
+        <div class="more-grid">
+          <div class="ed-row">
+            <span class="flbl">标题栏</span>
+            <input type="text" id="edTitle" placeholder="工程/经纬卡片顶部标题，如：现场记录（清空即隐藏）">
+          </div>
+          <div class="ed-row">
+            <span class="flbl">天气</span>
+            <input type="text" id="edWeather" placeholder="例如：晴 18℃">
+            <div class="wchips" id="weatherQuick">
+              <button type="button" data-w="晴">☀️ 晴</button>
+              <button type="button" data-w="多云">⛅ 多云</button>
+              <button type="button" data-w="阴">☁️ 阴</button>
+              <button type="button" data-w="小雨">🌧️ 小雨</button>
+              <button type="button" data-w="大风">💨 大风</button>
+            </div>
+          </div>
+          <div class="ed-row">
+            <span class="flbl">海拔</span>
+            <input type="text" id="edAlt" placeholder="例如：海拔 12m">
+          </div>
+          <div class="ed-row">
+            <span class="flbl">记录人</span>
+            <input type="text" id="edAuthor" placeholder="例如：值班巡检">
+          </div>
+        </div>
+      </details>
+
+      <div class="ed-msg" id="edMsg"></div>
+    </div>
+
+    <!-- 标签页 2：选样式（模板、底色与文字颜色） -->
+    <div class="ed-panel" data-panel="template">
+      <div class="ed-row">
+        <div class="grp" id="tplGrp">
+          <span class="grp-lbl">卡片样式</span>
+          <button type="button" class="chip" data-tpl="classic">简洁样式</button>
+          <button type="button" class="chip" data-tpl="work">工程卡片</button>
+          <button type="button" class="chip" data-tpl="geo">经纬卡片</button>
+          <button type="button" class="chip" data-tpl="clock">大号时钟</button>
+        </div>
+      </div>
+
+      <div class="ed-row">
+        <div class="grp" id="styleGrp">
+          <span class="grp-lbl">字底效果</span>
+          <button type="button" class="chip" data-style="outline">黑边清晰字</button>
+          <button type="button" class="chip" data-style="box">半透明黑底</button>
+          <button type="button" class="chip" data-style="plain">纯文字</button>
+        </div>
+
+        <div class="grp" id="clrGrp">
+          <span class="grp-lbl">字颜色</span>
+          <span class="clr" data-color="#ffffff" style="background:#ffffff" title="白色"></span>
+          <span class="clr" data-color="#ffe600" style="background:#ffe600" title="亮黄"></span>
+          <span class="clr" data-color="#ff3b30" style="background:#ff3b30" title="红色"></span>
+          <span class="clr" data-color="#2ed573" style="background:#2ed573" title="绿色"></span>
+          <span class="clr" data-color="#000000" style="background:#000000" title="黑色"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 标签页 3：调位置与大小 -->
+    <div class="ed-panel" data-panel="layout">
+      <div class="ed-row">
+        <div class="grp" id="posGrp">
+          <span class="grp-lbl">快速放位置</span>
+          <button type="button" class="chip" data-pos="bl">左下角</button>
+          <button type="button" class="chip" data-pos="bc">正下方</button>
+          <button type="button" class="chip" data-pos="br">右下角</button>
+          <button type="button" class="chip" data-pos="tl">左上角</button>
+          <button type="button" class="chip" data-pos="tr">右上角</button>
+        </div>
+      </div>
+
+      <div class="ed-row">
+        <label class="rng">文字大小
+          <input type="range" id="edSz" min="15" max="150" value="56">
+          <span class="val" id="szD">56</span>
+        </label>
+
+        <label class="rng">清晰透明度
+          <input type="range" id="edOp" min="10" max="100" value="95">
+          <span class="val" id="opD">95%</span>
+        </label>
+      </div>
+      <div style="font-size:12px;color:#8e96a4">提示：也可以直接按住上方照片里的文字，拖到任何你想放的位置。</div>
+    </div>
+  </div>
+</div>
+
+<!-- 存到相册全屏预览层 -->
+<div class="sv-ov" id="saveOv">
+  <div class="sv-top">
+    <button class="btn sm b4" id="btnSaveClose">← 返回编辑</button>
+    <span class="sv-title" id="saveTitle">成品预览（长按图片直接存进相册）</span>
+  </div>
+  <div class="sv-body" id="saveBody"></div>
+</div>
+
+<!-- 确认/信息弹窗 -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">请确认</h3>
+    <p id="modalBody"></p>
+    <div class="acts">
+      <button class="btn b4" id="modalCancel">取消</button>
+      <button class="btn b3" id="modalAlt" style="display:none">次选项</button>
+      <button class="btn b1" id="modalOk">确定继续</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const APP_VERSION = '7.1.4';
+  const APP_CACHE_PREFIX = 'photo-stamp-cache-';
+  const $ = id => document.getElementById(id);
+
+  try {
+    if (location.search.includes('upd=')) {
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
+  } catch (_) {}
+
+  $('verTag').textContent = 'v' + APP_VERSION;
+
+  // ===== 状态 =====
+  const list = [];
+  let nextId = 0;
+  let edId = null;
+  let openToken = 0;
+  let draftCfg = null;
+  let draftDirty = false;
+  let draftVersion = 0;
+  let locEditedSinceClear = false;
+  let noteEditedSinceClear = false;
+  let imeComposing = false;
+  let switching = false;
+  let saving = false;
+  let gpsToken = 0;
+  let kbdTarget = 'time'; // 'time' = 键盘方向键调时间 | 'pos' = 键盘方向键移位置
+  let currentTab = 'content';
+  let busy = false;
+  let updatingNow = false;
+  let editorBaseCanvas = null;
+  let lastLayout = null;
+  let hasUnexportedWork = false;
+  let msgTimer = null;
+  let edMsgTimer = null;
+  let modalDismiss = null;
+  let swReg = null;
+  let swReady = false;
+  let deferredInstallPrompt = null;
+  let cachedRemoteInfo = null;
+
+  const isFileProtocol = location.protocol === 'file:';
+  const isTouchLike = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+  if (isFileProtocol || isTouchLike) {
+    $('btnExportEach').textContent = '⬇️ 逐张下载';
+    $('btnExportEach').title = '逐张下载到设备默认下载目录';
+  }
+  if (isTouchLike) {
+    $('btnSaveGallery').className = 'btn b2';
+    $('btnExportZip').className = 'btn b3';
+  } else {
+    $('btnSaveGallery').className = 'btn b3';
+    $('btnSaveGallery').textContent = '👁️ 成品预览';
+    $('camBtn').style.display = 'none'; // 电脑端隐藏「直接拍照」，保持界面极简
+  }
+
+  let supportsFileShare = false;
+  try {
+    if (navigator.share && navigator.canShare) {
+      const probe = new File([new Uint8Array([0xFF, 0xD8, 0xFF, 0xD9])], 'test.jpg', { type: 'image/jpeg' });
+      supportsFileShare = navigator.canShare({ files: [probe] });
+    }
+  } catch (_) {}
+  if (supportsFileShare) {
+    $('btnShareFiles').style.display = 'inline-flex';
+  }
+
+  const PRESET_POS = {
+    bl: { x: 0.0, y: 0.98 },
+    bc: { x: 0.5, y: 0.98 },
+    br: { x: 1.0, y: 0.98 },
+    tl: { x: 0.0, y: 0.02 },
+    tr: { x: 1.0, y: 0.02 }
+  };
+
+  let templateCfg = {
+    tpl: 'classic',
+    txt: '',
+    showWeek: false,
+    title: '现场记录',
+    note: '',
+    loc: '',
+    coord: '',
+    coordFmt: 'dec',
+    weather: '',
+    alt: '',
+    author: '',
+    sz: 56,
+    op: 95,
+    style: 'outline',
+    cl: '#ffffff',
+    x: 0.5,
+    y: 0.98
+  };
+
+  // ===== 离线 Service Worker 注册与一键检查更新 =====
+  function compareSemver(a, b) {
+    const pa = String(a || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const diff = (pa[i] || 0) - (pb[i] || 0);
+      if (diff !== 0) return diff;
+    }
+    return 0;
+  }
+
+  function refreshOfflineBadge() {
+    const el = $('offBadge');
+    if (!el) return;
+    if (isFileProtocol) {
+      el.textContent = '北京时间 · 本地离线可用';
+      return;
+    }
+    if (!navigator.onLine) {
+      el.textContent = swReady ? '北京时间 · 当前断网离线可用' : '北京时间 · 当前无网络';
+      return;
+    }
+    if (swReady) {
+      el.textContent = '北京时间 · 离线缓存已就绪';
+    } else if (!('serviceWorker' in navigator)) {
+      el.textContent = '北京时间 · 需联网打开';
+    } else {
+      el.textContent = '北京时间 · 正在准备离线模式...';
+    }
+  }
+  window.addEventListener('online', refreshOfflineBadge);
+  window.addEventListener('offline', refreshOfflineBadge);
+  refreshOfflineBadge();
+
+  // 本机视觉偏好与常用地点/文字快捷记录（默认开启、允许随时关闭与清空；仅存本机浏览器，不上传；
+  // 两项共享 2048 字符总上限；自动拦截常见小数与度分秒经纬度，但不保证识别所有非标准自由文本写法）
+  const PREF_KEY = 'photo_ui_pref_v1';
+  const RECENT_LOC_KEY = 'photo_recent_loc_v1';
+  const RECENT_NOTE_KEY = 'photo_recent_note_v1';
+  const RECENT_OPT_KEY = 'photo_recent_opt_v1';
+  const RECENT_CLEAR_EPOCH_KEY = 'photo_recent_clear_epoch_v1';
+  const MAX_RECENT = 6;
+  const MAX_RECENT_LOC_LEN = 80;
+  const MAX_RECENT_NOTE_LEN = 120;
+  const MAX_RECENT_COMBINED_CHARS = 2048;
+  let clearEpochSeq = 0;
+  const recentSyncChannel = typeof BroadcastChannel === 'function'
+    ? (() => { try { return new BroadcastChannel('photo-stamp-recent-sync'); } catch (_) { return null; } })()
+    : null;
+
+  function isRecentAutoSaveEnabled() {
+    try {
+      const v = localStorage.getItem(RECENT_OPT_KEY);
+      return v === null ? true : v === '1';
+    } catch (_) {
+      return true;
+    }
+  }
+  function setRecentAutoSaveEnabled(enabled) {
+    try {
+      localStorage.setItem(RECENT_OPT_KEY, enabled ? '1' : '0');
+      const verify = localStorage.getItem(RECENT_OPT_KEY);
+      return { ok: verify === (enabled ? '1' : '0') };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : '存储不可用' };
+    }
+  }
+  function syncRecentOptUi() {
+    const chk = $('chkRememberRecent');
+    if (chk) chk.checked = isRecentAutoSaveEnabled();
+  }
+  function notifyCrossTabClear(scope) {
+    const payload = JSON.stringify({ scope, ts: Date.now(), seq: ++clearEpochSeq, r: Math.random().toString(36).slice(2, 7) });
+    try { localStorage.setItem(RECENT_CLEAR_EPOCH_KEY, payload); } catch (_) {}
+    if (recentSyncChannel) {
+      try { recentSyncChannel.postMessage({ type: 'recent-clear', scope }); } catch (_) {}
+    }
+  }
+  function applyCrossTabClearScope(scope) {
+    if (scope === 'loc' || scope === 'all') locEditedSinceClear = false;
+    if (scope === 'note' || scope === 'all') noteEditedSinceClear = false;
+    renderAllRecentBars();
+  }
+  function containsCoordLikeText(str) {
+    const s = String(str || '').trim();
+    if (!s) return false;
+    if (parseLatLonPair(s)) return true;
+    // 1. 嵌入任意说明文字中的度分秒 / 度分格式
+    if (/(?:北纬|南纬|东经|西经|[NSEWnsew])\s*\d{1,3}\s*[°度]\s*\d{1,2}/.test(s)) return true;
+    if (/\d{1,3}\s*[°度]\s*\d{1,2}\s*[′'分]/.test(s)) return true;
+    // 2. 带方向字母/中文的低精度或整数坐标对（如 坐标 31.23N 121.47E / N31.2 E121.4 / 北纬31.2 东经121.4）
+    const hasLatTag = /(?:(?:北纬|南纬|纬度|lat|[NSns北南])\s*[+-]?\d{1,2}(?:\.\d+)?(?:\s*[°度])?|(?:[+-]?\d{1,2}(?:\.\d+)?)\s*[°度]?\s*(?:北纬|南纬|[NSns北南]))(?![a-zA-Z0-9])/i;
+    const hasLonTag = /(?:(?:东经|西经|经度|lon|lng|[EWew东西])\s*[+-]?\d{1,3}(?:\.\d+)?(?:\s*[°度])?|(?:[+-]?\d{1,3}(?:\.\d+)?)\s*[°度]?\s*(?:东经|西经|[EWew东西]))(?![a-zA-Z0-9])/i;
+    if (hasLatTag.test(s) && hasLonTag.test(s)) return true;
+    // 3. 嵌入普通文字中的小数坐标对（覆盖 1~2 位及更高精度，如 船位 31.23, 121.47 / 121.47 31.23）
+    const decPairRe = /(^|[^\d.])([+-]?\d{1,3}\.\d{1,})\s*[°度]?\s*[NSEWnsew北南东西]?\s*(?:[,，;/]|\s+)\s*([+-]?\d{1,3}\.\d{1,})\s*[°度]?\s*[NSEWnsew北南东西]?(?![\d.%℃°C米m吨元kKvVwWhHzZ])/g;
+    let m;
+    while ((m = decPairRe.exec(s)) !== null) {
+      const a = Math.abs(parseFloat(m[2]));
+      const b = Math.abs(parseFloat(m[3]));
+      if ((a <= 90 && b <= 180) || (b <= 90 && a <= 180)) return true;
+    }
+    // 4. 明确标注坐标/船位/经纬关键词后跟两个数值（含整数度如 船位 31 121）
+    if (/(?:经纬度|经纬|坐标|船位|位置坐标|GPS)\s*[:：=]?\s*[+-]?\d{1,3}(?:\.\d+)?\s*[°度]?[NSEWnsew]?\s*[,，;/\s]+\s*[+-]?\d{1,3}(?:\.\d+)?/i.test(s)) {
+      return true;
+    }
+    return false;
+  }
+  function filterValidRecentEntries(arr, maxLen) {
+    if (!Array.isArray(arr)) return [];
+    const out = [];
+    const seen = new Set();
+    for (const raw of arr) {
+      if (typeof raw !== 'string') continue;
+      const clean = raw.trim();
+      if (!clean || clean.length > maxLen || containsCoordLikeText(clean) || seen.has(clean)) continue;
+      seen.add(clean);
+      out.push(clean);
+      if (out.length >= MAX_RECENT) break;
+    }
+    return out;
+  }
+  function enforceCombinedBudget(locArr, noteArr, priorityKey) {
+    const loc = locArr.slice(0, MAX_RECENT);
+    const note = noteArr.slice(0, MAX_RECENT);
+    const totalLen = () => JSON.stringify(loc).length + JSON.stringify(note).length;
+    while (totalLen() > MAX_RECENT_COMBINED_CHARS) {
+      const other = priorityKey === RECENT_LOC_KEY ? note : loc;
+      const primary = priorityKey === RECENT_LOC_KEY ? loc : note;
+      if (primary.length > 1) {
+        primary.pop();
+      } else if (other.length > 0) {
+        other.pop();
+      } else if (primary.length > 0) {
+        primary.pop();
+      } else {
+        break;
+      }
+    }
+    return { loc, note, totalChars: totalLen() };
+  }
+  function writeRecentKeyVerified(key, arr) {
+    if (!arr.length) {
+      try {
+        localStorage.removeItem(key);
+        if (localStorage.getItem(key) !== null) return { ok: false, error: '浏览器未允许删除该记录' };
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : '存储受限无法删除' };
+      }
+    }
+    const serialized = JSON.stringify(arr);
+    try {
+      localStorage.setItem(key, serialized);
+      if (localStorage.getItem(key) !== serialized) return { ok: false, error: '写入校验不一致' };
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : '存储空间不足或受限' };
+    }
+  }
+  function sanitizeStoredRecentListsOnBoot() {
+    let rawLoc = null;
+    let rawNote = null;
+    try {
+      rawLoc = localStorage.getItem(RECENT_LOC_KEY);
+      rawNote = localStorage.getItem(RECENT_NOTE_KEY);
+    } catch (_) {
+      return { ok: true, changed: false };
+    }
+    if (rawLoc === null && rawNote === null) return { ok: true, changed: false };
+
+    let parsedLoc = [];
+    let parsedNote = [];
+    let locMalformed = false;
+    let noteMalformed = false;
+    if (rawLoc !== null) {
+      try { parsedLoc = JSON.parse(rawLoc); if (!Array.isArray(parsedLoc)) locMalformed = true; }
+      catch (_) { parsedLoc = []; locMalformed = true; }
+    }
+    if (rawNote !== null) {
+      try { parsedNote = JSON.parse(rawNote); if (!Array.isArray(parsedNote)) noteMalformed = true; }
+      catch (_) { parsedNote = []; noteMalformed = true; }
+    }
+
+    const cleanLoc = filterValidRecentEntries(parsedLoc, MAX_RECENT_LOC_LEN);
+    const cleanNote = filterValidRecentEntries(parsedNote, MAX_RECENT_NOTE_LEN);
+    const budgeted = enforceCombinedBudget(cleanLoc, cleanNote, RECENT_LOC_KEY);
+
+    const expectLoc = budgeted.loc.length ? JSON.stringify(budgeted.loc) : null;
+    const expectNote = budgeted.note.length ? JSON.stringify(budgeted.note) : null;
+    const needLocWrite = locMalformed || rawLoc !== expectLoc;
+    const needNoteWrite = noteMalformed || rawNote !== expectNote;
+    if (!needLocWrite && !needNoteWrite) return { ok: true, changed: false };
+
+    const r1 = needLocWrite ? writeRecentKeyVerified(RECENT_LOC_KEY, budgeted.loc) : { ok: true };
+    const r2 = needNoteWrite ? writeRecentKeyVerified(RECENT_NOTE_KEY, budgeted.note) : { ok: true };
+    return {
+      ok: r1.ok && r2.ok,
+      changed: true,
+      error: (!r1.ok && r1.error) || (!r2.ok && r2.error) || ''
+    };
+  }
+  function loadRecentList(key, maxLen = MAX_RECENT_NOTE_LEN) {
+    try {
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
+      return filterValidRecentEntries(arr, maxLen);
+    } catch (_) {
+      return [];
+    }
+  }
+  function pushRecentItem(key, val, maxLen) {
+    if (!isRecentAutoSaveEnabled()) return { ok: true, skipped: 'disabled' };
+    const clean = String(val || '').trim();
+    if (!clean) return { ok: true, skipped: 'empty' };
+    if (containsCoordLikeText(clean)) return { ok: true, skipped: 'coord' };
+    if (clean.length > maxLen) return { ok: true, skipped: 'too_long' };
+
+    const curLoc = loadRecentList(RECENT_LOC_KEY, MAX_RECENT_LOC_LEN);
+    const curNote = loadRecentList(RECENT_NOTE_KEY, MAX_RECENT_NOTE_LEN);
+    let nextLoc = curLoc;
+    let nextNote = curNote;
+    if (key === RECENT_LOC_KEY) {
+      nextLoc = [clean, ...curLoc.filter(x => x !== clean)].slice(0, MAX_RECENT);
+    } else {
+      nextNote = [clean, ...curNote.filter(x => x !== clean)].slice(0, MAX_RECENT);
+    }
+
+    const budgeted = enforceCombinedBudget(nextLoc, nextNote, key);
+    const otherKey = key === RECENT_LOC_KEY ? RECENT_NOTE_KEY : RECENT_LOC_KEY;
+    const prevOtherJson = JSON.stringify(key === RECENT_LOC_KEY ? curNote : curLoc);
+    const nextOtherArr = key === RECENT_LOC_KEY ? budgeted.note : budgeted.loc;
+    const nextPrimaryArr = key === RECENT_LOC_KEY ? budgeted.loc : budgeted.note;
+
+    if (JSON.stringify(nextOtherArr) !== prevOtherJson) {
+      const ro = writeRecentKeyVerified(otherKey, nextOtherArr);
+      if (!ro.ok) return { ok: false, error: ro.error };
+    }
+    const rp = writeRecentKeyVerified(key, nextPrimaryArr);
+    if (!rp.ok) return { ok: false, error: rp.error };
+    return { ok: true };
+  }
+  function clearRecentList(key) {
+    return writeRecentKeyVerified(key, []);
+  }
+  function renderRecentBar(barId, key, inputId, propName, labelText, maxLen) {
+    const bar = $(barId);
+    if (!bar) return;
+    const items = loadRecentList(key, maxLen);
+    bar.innerHTML = '';
+    if (!items.length) {
+      bar.classList.remove('on');
+      return;
+    }
+    bar.classList.add('on');
+    const lbl = document.createElement('span');
+    lbl.className = 'recent-lbl';
+    lbl.textContent = labelText;
+    bar.appendChild(lbl);
+
+    items.forEach(val => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rchip';
+      b.textContent = val;
+      b.title = val;
+      b.onclick = () => {
+        if (!draftCfg) return;
+        draftCfg[propName] = val;
+        draftDirty = true;
+        draftVersion++;
+        if (propName === 'loc') locEditedSinceClear = true;
+        if (propName === 'note') noteEditedSinceClear = true;
+        $(inputId).value = val;
+        renderEditorCanvas();
+      };
+      bar.appendChild(b);
+    });
+
+    const clr = document.createElement('button');
+    clr.type = 'button';
+    clr.className = 'rchip clr-btn';
+    clr.textContent = '清空';
+    clr.title = '清除本机记住的此类常用记录（不影响当前照片里的文字）';
+    clr.onclick = () => {
+      const res = clearRecentList(key);
+      if (res.ok) {
+        if (propName === 'loc') locEditedSinceClear = false;
+        if (propName === 'note') noteEditedSinceClear = false;
+        notifyCrossTabClear(propName);
+        renderAllRecentBars();
+        showEdMsg('✅ 已清空本机' + labelText.replace('：', '') + '记录（照片上的内容不受影响）');
+      } else {
+        renderAllRecentBars();
+        showEdMsg('⚠️ 清空失败：' + (res.error || '浏览器存储受限') + '，原有记录未能清除', 5000);
+      }
+    };
+    bar.appendChild(clr);
+  }
+  function renderAllRecentBars() {
+    syncRecentOptUi();
+    renderRecentBar('recentLocBar', RECENT_LOC_KEY, 'edLoc', 'loc', '常用地点：', MAX_RECENT_LOC_LEN);
+    renderRecentBar('recentNoteBar', RECENT_NOTE_KEY, 'edNote', 'note', '常用文字：', MAX_RECENT_NOTE_LEN);
+  }
+
+  $('chkRememberRecent').onchange = e => {
+    const want = e.target.checked;
+    const res = setRecentAutoSaveEnabled(want);
+    if (!res.ok) {
+      e.target.checked = isRecentAutoSaveEnabled();
+      showEdMsg('⚠️ 无法保存设置：浏览器存储受限（' + (res.error || '未知原因') + '）', 4500);
+      return;
+    }
+    if (!want) {
+      locEditedSinceClear = false;
+      noteEditedSinceClear = false;
+      showEdMsg('已关闭自动记住常用地点/文字（本机不再新增记录）');
+    } else {
+      showEdMsg('已开启自动记住常用短地点/文字（仅存本机，两项合计 ≤ 2048 字）');
+    }
+  };
+
+  $('btnClearAllRecent').onclick = () => {
+    const r1 = clearRecentList(RECENT_LOC_KEY);
+    const r2 = clearRecentList(RECENT_NOTE_KEY);
+    // 按字段独立生效：清空成功的那一类立刻断开写回并广播，绝不因另一类失败而恢复
+    if (r1.ok) locEditedSinceClear = false;
+    if (r2.ok) noteEditedSinceClear = false;
+    if (r1.ok && r2.ok) notifyCrossTabClear('all');
+    else if (r1.ok) notifyCrossTabClear('loc');
+    else if (r2.ok) notifyCrossTabClear('note');
+    renderAllRecentBars();
+
+    if (r1.ok && r2.ok) {
+      showEdMsg('✅ 已清空本机全部常用地点与文字记录（照片上的标注不受影响）');
+    } else if (r1.ok && !r2.ok) {
+      showEdMsg('⚠️ 常用地点已清空，但常用文字清空失败：' + (r2.error || '浏览器存储受限'), 5500);
+    } else if (!r1.ok && r2.ok) {
+      showEdMsg('⚠️ 常用文字已清空，但常用地点清空失败：' + (r1.error || '浏览器存储受限'), 5500);
+    } else {
+      showEdMsg('⚠️ 清空失败：' + (r1.error || r2.error || '浏览器存储受限') + '，原有记录未能清除', 5500);
+    }
+  };
+
+  window.addEventListener('storage', e => {
+    if (!e.key) {
+      applyCrossTabClearScope('all');
+      return;
+    }
+    if (e.key === RECENT_CLEAR_EPOCH_KEY && e.newValue) {
+      try {
+        const info = JSON.parse(e.newValue);
+        applyCrossTabClearScope(info && info.scope ? info.scope : 'all');
+      } catch (_) {
+        applyCrossTabClearScope('all');
+      }
+      return;
+    }
+    if ([RECENT_LOC_KEY, RECENT_NOTE_KEY, RECENT_OPT_KEY].includes(e.key)) {
+      if (e.key === RECENT_LOC_KEY && e.newValue === null) locEditedSinceClear = false;
+      if (e.key === RECENT_NOTE_KEY && e.newValue === null) noteEditedSinceClear = false;
+      renderAllRecentBars();
+    }
+  });
+  if (recentSyncChannel) {
+    recentSyncChannel.onmessage = ev => {
+      if (ev && ev.data && ev.data.type === 'recent-clear') {
+        applyCrossTabClearScope(ev.data.scope || 'all');
+      }
+    };
+  }
+
+  // 启动时清理旧版本可能遗留在 localStorage 中的坐标或超长记录，并核验清理结果
+  const bootSanitizeRes = sanitizeStoredRecentListsOnBoot();
+  if (!bootSanitizeRes.ok) {
+    showMsg('⚠️ 清理旧版本本机快捷记录未完成（' + (bootSanitizeRes.error || '存储受限') + '），请手动点「清空全部常用记录」', 'er', 6500);
+  }
+  function loadUiPrefs() {
+    try {
+      const raw = localStorage.getItem(PREF_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (['classic', 'work', 'geo', 'clock'].includes(p.tpl)) templateCfg.tpl = p.tpl;
+      if (['outline', 'box', 'plain'].includes(p.style)) templateCfg.style = p.style;
+      if (typeof p.sz === 'number' && p.sz >= 15 && p.sz <= 150) templateCfg.sz = p.sz;
+      if (typeof p.op === 'number' && p.op >= 10 && p.op <= 100) templateCfg.op = p.op;
+      if (typeof p.cl === 'string' && /^#[0-9a-f]{6}$/i.test(p.cl)) templateCfg.cl = p.cl;
+      if (typeof p.x === 'number' && p.x >= 0 && p.x <= 1) templateCfg.x = p.x;
+      if (typeof p.y === 'number' && p.y >= 0 && p.y <= 1) templateCfg.y = p.y;
+      if (typeof p.showWeek === 'boolean') templateCfg.showWeek = p.showWeek;
+      if (p.coordFmt === 'dec' || p.coordFmt === 'dms') templateCfg.coordFmt = p.coordFmt;
+    } catch (_) {}
+  }
+  function saveUiPrefs(cfg) {
+    try {
+      localStorage.setItem(PREF_KEY, JSON.stringify({
+        tpl: cfg.tpl, style: cfg.style, sz: cfg.sz, op: cfg.op,
+        cl: cfg.cl, x: cfg.x, y: cfg.y, showWeek: cfg.showWeek, coordFmt: cfg.coordFmt
+      }));
+    } catch (_) {}
+  }
+  loadUiPrefs();
+
+  if (!isFileProtocol && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+        swReg = reg;
+        return navigator.serviceWorker.ready;
+      }).then(() => {
+        swReady = true;
+        refreshOfflineBadge();
+      }).catch(() => {
+        refreshOfflineBadge();
+      });
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    $('btnInstallApp').textContent = '📲 一键安装到桌面';
+    $('btnInstallApp').className = 'btn sm b1';
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    $('btnInstallApp').textContent = '✅ 已安装到桌面';
+    $('btnInstallApp').className = 'btn sm b4';
+    showMsg('✅ 已添加到桌面，以后可直接点桌面图标离线打开', 'ok', 4500);
+  });
+
+  $('btnInstallApp').onclick = async () => {
+    if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') deferredInstallPrompt = null;
+        return;
+      } catch (_) {}
+    }
+
+    const guide =
+      '【华为纯血鸿蒙 7.0 手机】\n' +
+      '用华为浏览器打开本网址 → 点底部/右上角菜单「≡」或「⋮」→ 点「添加到桌面 / 添加到主屏幕」→ 桌面就会出现独立图标（不用走卓易通）。\n\n' +
+      '【华为鸿蒙 4.2 平板】\n' +
+      '用浏览器打开本网址 → 点右上角菜单 →「添加到桌面」，横竖屏都能全屏离线用。\n\n' +
+      '【安卓手机】\n' +
+      '用自带浏览器 / Chrome / Edge 打开 → 点菜单「添加到主屏幕 / 安装应用」。\n\n' +
+      '【Windows 电脑】\n' +
+      '用 Edge 或 Chrome 打开本网址 → 点地址栏最右侧「安装应用」小图标 → 桌面直接生成独立窗口图标。';
+
+    await askConfirm('怎么放到手机 / 平板 / 电脑桌面？', guide, '我知道了', true);
+  };
+
+  const REQUIRED_INTEGRITY_FIELDS = ['indexSha256', 'manifestSha256', 'icon192Sha256', 'icon512Sha256'];
+
+  function isValidSha256Hex(val) {
+    return typeof val === 'string' && /^[0-9a-f]{64}$/i.test(val);
+  }
+
+  function hasValidIntegrityMap(info) {
+    if (!info || !info.integrity || typeof info.integrity !== 'object') return false;
+    return REQUIRED_INTEGRITY_FIELDS.every(k => isValidSha256Hex(info.integrity[k]));
+  }
+
+  async function sha256HexFromBuffer(buf) {
+    if (!self.crypto || !self.crypto.subtle) return null;
+    const hashBuf = await self.crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function hasCompleteAppHtmlStructure(htmlText, expectedVersion) {
+    if (!htmlText || typeof htmlText !== 'string') return false;
+    const trimmed = htmlText.trim();
+    return (
+      trimmed.startsWith('<!DOCTYPE html>') &&
+      trimmed.endsWith('</html>') &&
+      htmlText.includes('id="verTag"') &&
+      htmlText.includes('id="btnExportZip"') &&
+      htmlText.includes('id="edC"') &&
+      htmlText.includes('id="edTxt"') &&
+      htmlText.includes('function renderCleanOutput') &&
+      htmlText.includes(`APP_VERSION = '${expectedVersion}'`)
+    );
+  }
+
+  async function fetchWithTimeout(url, timeoutMs = 10000) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      return await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function querySwVersion(worker, timeoutMs = 4000) {
+    return new Promise(resolve => {
+      if (!worker || typeof MessageChannel === 'undefined') { resolve(null); return; }
+      const ch = new MessageChannel();
+      const timer = setTimeout(() => resolve(null), timeoutMs);
+      ch.port1.onmessage = ev => {
+        clearTimeout(timer);
+        resolve(ev && ev.data && ev.data.version ? String(ev.data.version) : null);
+      };
+      try {
+        worker.postMessage({ type: 'GET_SW_VERSION' }, [ch.port2]);
+      } catch (_) {
+        clearTimeout(timer);
+        resolve(null);
+      }
+    });
+  }
+
+  async function waitForSwActivationToVersion(reg, targetVersion, timeoutMs = 15000) {
+    const checkActiveController = async () => {
+      const ctrl = navigator.serviceWorker.controller || reg.active;
+      if (!ctrl) return false;
+      const ver = await querySwVersion(ctrl, 3000);
+      return ver === targetVersion;
+    };
+
+    if (await checkActiveController()) return true;
+
+    return await new Promise((resolve, reject) => {
+      let settled = false;
+      const done = (ok, err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        navigator.serviceWorker.removeEventListener('controllerchange', onCtrlChange);
+        reg.removeEventListener('updatefound', onUpdateFound);
+        if (ok) resolve(true);
+        else reject(err || new Error('新版离线组件未能完成安装接管，已保留当前可用版本'));
+      };
+
+      const timer = setTimeout(() => {
+        done(false, new Error('新版离线组件安装超时，已保留当前可用版本'));
+      }, timeoutMs);
+
+      const verifyActivated = async () => {
+        if (await checkActiveController()) done(true);
+      };
+
+      const onCtrlChange = () => { verifyActivated(); };
+
+      const trackWorker = w => {
+        if (!w) return;
+        const onState = () => {
+          if (w.state === 'installed') {
+            try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+          } else if (w.state === 'activated') {
+            verifyActivated();
+          } else if (w.state === 'redundant') {
+            checkActiveController().then(ok => {
+              if (ok) done(true);
+              else done(false, new Error('新版核心资源完整性校验失败或安装中断，已拒绝更新并保留当前可用版本'));
+            });
+          }
+        };
+        w.addEventListener('statechange', onState);
+        onState();
+      };
+
+      const onUpdateFound = () => { trackWorker(reg.installing); };
+
+      navigator.serviceWorker.addEventListener('controllerchange', onCtrlChange);
+      reg.addEventListener('updatefound', onUpdateFound);
+
+      if (reg.waiting) trackWorker(reg.waiting);
+      if (reg.installing) trackWorker(reg.installing);
+
+      reg.update().then(async () => {
+        if (settled) return;
+        if (reg.installing) trackWorker(reg.installing);
+        else if (reg.waiting) trackWorker(reg.waiting);
+        else {
+          const ok = await checkActiveController();
+          if (ok) done(true);
+          else done(false, new Error('新版离线组件尚未同步或版本不匹配，已拒绝更新并保留当前可用版本'));
+        }
+      }).catch(err => {
+        done(false, new Error('拉取新版离线组件失败（' + (err && err.message ? err.message : '网络异常') + '），已保留当前可用版本'));
+      });
+    });
+  }
+
+  async function fetchRemoteVersion(timeoutMs = 8000) {
+    const resp = await fetchWithTimeout(`./release.json?t=${Date.now()}`, timeoutMs);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (!data || !data.version || data.offline) throw new Error('未获取到有效版本信息');
+    return data;
+  }
+
+  async function applyAppUpdate(remoteVersion, remoteInfo = null) {
+    updatingNow = true;
+    showMsg(`正在校验新版全部核心文件（v${remoteVersion}），请稍候...`, 'info', 0);
+    const entryBase = new URL('./', location.href);
+    const updToken = `${encodeURIComponent(remoteVersion)}_${Date.now()}`;
+    const updUrl = `${entryBase.pathname}?upd=${updToken}`;
+    try {
+      // 1. 强制校验 release.json 必须包含全部 4 个核心文件的合法 SHA-256 摘要，缺失或非法一律拒绝更新
+      if (!hasValidIntegrityMap(remoteInfo)) {
+        throw new Error('新版发布清单缺少完整性校验摘要或格式非法，已拒绝更新以保护当前版本');
+      }
+      if (!self.crypto || !self.crypto.subtle) {
+        throw new Error('当前环境无法执行完整性校验，已拒绝更新以保护当前版本');
+      }
+
+      // 2. 在触碰任何缓存或切换界面前，预检全部 4 个核心资源的 HTTP 状态、结构与逐字节 SHA-256
+      const assetChecks = [
+        { url: updUrl, shaKey: 'indexSha256', isHtml: true, label: '应用首页' },
+        { url: `${entryBase.pathname}manifest.webmanifest?upd=${updToken}`, shaKey: 'manifestSha256', isHtml: false, label: '应用清单' },
+        { url: `${entryBase.pathname}icon-192.png?upd=${updToken}`, shaKey: 'icon192Sha256', isHtml: false, label: '应用图标(192)' },
+        { url: `${entryBase.pathname}icon-512.png?upd=${updToken}`, shaKey: 'icon512Sha256', isHtml: false, label: '应用图标(512)' }
+      ];
+
+      for (const item of assetChecks) {
+        const resp = await fetchWithTimeout(item.url, 10000);
+        if (!resp || !resp.ok) {
+          throw new Error(`新版${item.label}拉取失败（HTTP ${resp ? resp.status : 'network'}），已拒绝更新并保留当前可用版本`);
+        }
+        const buf = await resp.arrayBuffer();
+        if (!buf || buf.byteLength === 0) {
+          throw new Error(`新版${item.label}内容为空，已拒绝更新并保留当前可用版本`);
+        }
+        if (item.isHtml) {
+          const ct = (resp.headers.get('content-type') || '').toLowerCase();
+          if (!ct.includes('text/html')) {
+            throw new Error('新版首页响应类型异常，已拒绝更新并保留当前可用版本');
+          }
+          const htmlText = new TextDecoder('utf-8').decode(buf);
+          if (!hasCompleteAppHtmlStructure(htmlText, remoteVersion)) {
+            throw new Error('新版首页尚未同步完成或不完整，已拒绝更新并保留当前可用版本');
+          }
+        }
+        const actualSha = await sha256HexFromBuffer(buf);
+        const expectedSha = remoteInfo.integrity[item.shaKey];
+        if (!actualSha || actualSha.toLowerCase() !== expectedSha.toLowerCase()) {
+          throw new Error(`新版${item.label}完整性校验未通过（可能已损坏或未同步完成），已拒绝更新并保留当前可用版本`);
+        }
+      }
+
+      // 3. 统一由新版 Service Worker 原子校验并提交新版缓存；页面自身绝不提前创建或写入残缺新版缓存！
+      if ('serviceWorker' in navigator) {
+        const reg = swReg || await navigator.serviceWorker.getRegistration('./');
+        if (!reg) {
+          throw new Error('离线组件未就绪，暂无法执行原子升级，已保留当前可用版本');
+        }
+        swReg = reg;
+        await waitForSwActivationToVersion(reg, remoteVersion, 15000);
+        if ('caches' in window) {
+          const hasNewCache = await caches.has(APP_CACHE_PREFIX + 'v' + remoteVersion);
+          if (!hasNewCache) {
+            throw new Error('新版离线缓存未确认提交，已拒绝切换并保留当前可用版本');
+          }
+        }
+      }
+
+      // 4. 全部资源校验 + 新版 SW 接管 + 完整缓存提交均确认成功后，直接打开已验证合格的普通首页（缓存优先，不依赖再次联网）
+      if ('serviceWorker' in navigator) {
+        location.replace(entryBase.pathname);
+      } else {
+        location.replace(updUrl);
+      }
+    } catch (err) {
+      updatingNow = false;
+      const msg = err && err.message ? err.message : '';
+      const reason = (msg && (msg.includes('拒绝更新') || msg.includes('保留当前可用版本') || msg.includes('拒绝切换')))
+        ? msg
+        : `网络不稳定或校验未通过，已自动保留当前可用版本（v${APP_VERSION}）不受影响`;
+      showMsg('⚠️ ' + reason, 'er', 6500);
+    }
+  }
+
+  async function checkUpdates(silent = false) {
+    if (isFileProtocol) {
+      if (!silent) showMsg('当前是本地离线单文件打开模式；部署到在线网址后可一键秒更新', 'info', 5000);
+      return;
+    }
+
+    const btn = $('btnCheckUpdate');
+    if (!silent) {
+      btn.disabled = true;
+      btn.textContent = '🔄 检查中...';
+    }
+
+    try {
+      const info = await fetchRemoteVersion(8000);
+      cachedRemoteInfo = info;
+      const isNewer = compareSemver(info.version, APP_VERSION) > 0;
+
+      if (isNewer) {
+        btn.textContent = `🆕 更新到 v${info.version}`;
+        btn.className = 'btn sm warn';
+        if (!silent) {
+          const unsavedWarn = list.length > 0
+            ? `\n\n⚠️ 注意：你当前列表里还有 ${list.length} 张照片，点立即更新会刷新页面，建议先导出后再更新！`
+            : '';
+          const body =
+            `当前版本：v${APP_VERSION}\n` +
+            `发现新版：v${info.version}` +
+            (info.releasedAt ? `（发布于 ${info.releasedAt}）` : '') +
+            `\n\n更新内容：\n${info.notes || '问题修复与体验优化'}` +
+            unsavedWarn;
+          const ok = await askConfirm('发现新版本，是否立即更新？', body, '立即更新并重启');
+          if (ok) await applyAppUpdate(info.version, info);
+        }
+      } else {
+        btn.textContent = '🔄 检查更新';
+        btn.className = 'btn sm b4';
+        if (!silent) showMsg(`✅ 当前已是最新版本（v${APP_VERSION}）`, 'ok', 3200);
+      }
+    } catch (_) {
+      if (!silent) showMsg(`当前未联网或无法连接更新地址，可继续离线使用 v${APP_VERSION}`, 'info', 4500);
+    } finally {
+      if (!silent && !updatingNow) {
+        btn.disabled = false;
+        if (!cachedRemoteInfo || compareSemver(cachedRemoteInfo.version, APP_VERSION) <= 0) {
+          btn.textContent = '🔄 检查更新';
+        }
+      }
+    }
+  }
+
+  $('btnCheckUpdate').onclick = () => checkUpdates(false);
+  if (!isFileProtocol) setTimeout(() => checkUpdates(true), 1800);
+
+  // ===== 北京时间（固定 UTC+8）与星期计算 =====
+  function getBeijingDateParts(date = new Date()) {
+    const bj = new Date(date.getTime() + 8 * 3600 * 1000);
+    const pad = n => String(n).padStart(2, '0');
+    return {
+      Y: bj.getUTCFullYear(),
+      M: pad(bj.getUTCMonth() + 1),
+      D: pad(bj.getUTCDate()),
+      h: pad(bj.getUTCHours()),
+      m: pad(bj.getUTCMinutes()),
+      s: pad(bj.getUTCSeconds())
+    };
+  }
+
+  function formatBeijing(mode = 'full') {
+    const p = getBeijingDateParts();
+    if (mode === 'YMD') return `${p.Y}-${p.M}-${p.D}`;
+    if (mode === 'hm') return `${p.h}:${p.m}:${p.s}`;
+    return `${p.Y}-${p.M}-${p.D} ${p.h}:${p.m}:${p.s}`;
+  }
+
+  function daysInMonth(year, month1Based) {
+    return new Date(Date.UTC(year, month1Based, 0)).getUTCDate();
+  }
+
+  function getWeekdayZh(parsedDt) {
+    if (!parsedDt) return '';
+    const w = new Date(Date.UTC(parsedDt.Y, parsedDt.M - 1, parsedDt.D)).getUTCDay();
+    return ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'][w];
+  }
+
+  function parseStampDateTime(text) {
+    if (!text) return null;
+    const s = String(text).trim();
+    const m = s.match(/(19\d{2}|20\d{2})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})日?(?:[\sT]+(\d{1,2})\s*:\s*(\d{1,2})(?:\s*:\s*(\d{1,2}))?)?/);
+    if (!m) return null;
+    const Y = parseInt(m[1], 10);
+    const M = parseInt(m[2], 10);
+    const D = parseInt(m[3], 10);
+    if (Y < 1980 || Y > 2107 || M < 1 || M > 12) return null;
+    if (D < 1 || D > daysInMonth(Y, M)) return null;
+    const hasTime = m[4] !== undefined && m[5] !== undefined;
+    let h = 12, mi = 0, sec = 0;
+    if (hasTime) {
+      h = parseInt(m[4], 10);
+      mi = parseInt(m[5], 10);
+      sec = m[6] !== undefined ? parseInt(m[6], 10) : 0;
+      if (h < 0 || h > 23 || mi < 0 || mi > 59 || sec < 0 || sec > 59) return null;
+    }
+    const pad = n => String(n).padStart(2, '0');
+    return {
+      Y, M, D, h, mi, sec,
+      hasTime,
+      ymd: `${Y}${pad(M)}${pad(D)}`,
+      hms: `${pad(h)}${pad(mi)}${pad(sec)}`,
+      ymdDash: `${Y}-${pad(M)}-${pad(D)}`,
+      hmColon: `${pad(h)}:${pad(mi)}`,
+      hmsColon: `${pad(h)}:${pad(mi)}:${pad(sec)}`
+    };
+  }
+
+  // ===== 经纬度解析与 十进制 ↔ 度分秒 互转（支持双向、西南半球、经度在前、度分 DM） =====
+  function parseSingleCoordToken(tokenStr) {
+    const s = tokenStr.trim();
+    if (!s) return null;
+    const preMatch = s.match(/^(北纬|南纬|东经|西经|纬度|经度|[NSEWnsew北南东西])\s*/);
+    const pre = preMatch ? preMatch[1] : '';
+    let body = preMatch ? s.slice(preMatch[0].length) : s;
+    const sufMatch = body.match(/\s*(北纬|南纬|东经|西经|[NSEWnsew北南东西])$/);
+    const suf = sufMatch ? sufMatch[1] : '';
+    if (sufMatch) body = body.slice(0, body.length - sufMatch[0].length);
+    body = body.trim();
+
+    const getAxis = tag => {
+      if (!tag) return null;
+      if (/北纬|南纬|纬度|[NSns北南]/.test(tag)) return 'lat';
+      if (/东经|西经|经度|[EWew东西]/.test(tag)) return 'lon';
+      return null;
+    };
+    const preAxis = getAxis(pre);
+    const sufAxis = getAxis(suf);
+    // 拒收前后缀方向互相冲突的片段（例如误把 "N 80.47 E" 拼成同一 token）
+    if (preAxis && sufAxis && preAxis !== sufAxis) return null;
+    const axis = preAxis || sufAxis;
+    const isNegDir = /南纬|西经|[SWsw南西]/.test(pre + suf);
+
+    let m = body.match(/^([+-]?\d{1,3})\s*[°度]\s*(\d{1,2})\s*[′'分]\s*(\d{1,2}(?:\.\d+)?)\s*[″"秒]?$/);
+    if (m) {
+      const deg = Math.abs(parseFloat(m[1]));
+      const min = parseFloat(m[2]);
+      const sec = parseFloat(m[3]);
+      if (min >= 60 || sec >= 60) return null;
+      const sign = (m[1].startsWith('-') || isNegDir) ? -1 : 1;
+      return { val: sign * (deg + min / 60 + sec / 3600), axis, fmt: 'dms' };
+    }
+    m = body.match(/^([+-]?\d{1,3})\s*[°度]\s*(\d{1,2}(?:\.\d+)?)\s*[′'分]?$/);
+    if (m) {
+      const deg = Math.abs(parseFloat(m[1]));
+      const min = parseFloat(m[2]);
+      if (min >= 60) return null;
+      const sign = (m[1].startsWith('-') || isNegDir) ? -1 : 1;
+      return { val: sign * (deg + min / 60), axis, fmt: 'dms' };
+    }
+    m = body.match(/^([+-]?\d{1,3}(?:\.\d+)?)\s*[°度]?$/);
+    if (m) {
+      const num = Math.abs(parseFloat(m[1]));
+      const sign = (m[1].startsWith('-') || isNegDir) ? -1 : 1;
+      return { val: sign * num, axis, fmt: 'dec' };
+    }
+    return null;
+  }
+
+  function parseLatLonPair(str) {
+    if (!str) return null;
+    const s = String(str).trim();
+    const candidates = [];
+    const bySep = s.split(/\s*[,，;/]\s*/).filter(Boolean);
+    if (bySep.length === 2) candidates.push(bySep);
+    const afterSuf = s.match(/^(.+?\d[°度′'分″"秒\s]*(?:北纬|南纬|东经|西经|[NSEWnsew北南东西]))\s+(.+)$/);
+    if (afterSuf) candidates.push([afterSuf[1], afterSuf[2]]);
+    const beforePre = s.match(/^(.+?)\s+((?:北纬|南纬|东经|西经|纬度|经度|[NSEWnsew北南东西])\s*[+-]?\d.+)$/);
+    if (beforePre) candidates.push([beforePre[1], beforePre[2]]);
+    const byWs = s.split(/\s+/).filter(Boolean);
+    if (byWs.length === 2) candidates.push(byWs);
+
+    let t1 = null, t2 = null;
+    for (const pair of candidates) {
+      const a = parseSingleCoordToken(pair[0]);
+      const b = parseSingleCoordToken(pair[1]);
+      if (a && b) { t1 = a; t2 = b; break; }
+    }
+    if (!t1 || !t2) return null;
+
+    let latTok, lonTok;
+    if (t1.axis === 'lat' && t2.axis === 'lon') { latTok = t1; lonTok = t2; }
+    else if (t1.axis === 'lon' && t2.axis === 'lat') { latTok = t2; lonTok = t1; }
+    else if (t1.axis === 'lat' && !t2.axis) { latTok = t1; lonTok = t2; }
+    else if (t1.axis === 'lon' && !t2.axis) { latTok = t2; lonTok = t1; }
+    else if (!t1.axis && t2.axis === 'lat') { latTok = t2; lonTok = t1; }
+    else if (!t1.axis && t2.axis === 'lon') { latTok = t1; lonTok = t2; }
+    else if (!t1.axis && !t2.axis) { latTok = t1; lonTok = t2; }
+    else return null; // 两个同轴（如两个都是北纬）视为无效
+
+    if (Math.abs(latTok.val) > 90 || Math.abs(lonTok.val) > 180) return null;
+    const detectedFmt = (t1.fmt === 'dms' || t2.fmt === 'dms') ? 'dms' : 'dec';
+    return { lat: latTok.val, lon: lonTok.val, detectedFmt };
+  }
+
+  function formatLatLon(lat, lon, fmt = 'dec') {
+    const latDir = lat >= 0 ? 'N' : 'S';
+    const lonDir = lon >= 0 ? 'E' : 'W';
+    const aLat = Math.abs(lat);
+    const aLon = Math.abs(lon);
+
+    if (fmt === 'dms') {
+      const toDms = val => {
+        const totalSec = Math.round(val * 3600);
+        const d = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return `${d}°${String(m).padStart(2, '0')}'${String(s).padStart(2, '0')}"`;
+      };
+      return `${lat >= 0 ? '北纬' : '南纬'} ${toDms(aLat)}  ${lon >= 0 ? '东经' : '西经'} ${toDms(aLon)}`;
+    }
+    return `${aLat.toFixed(4)}°${latDir}, ${aLon.toFixed(4)}°${lonDir}`;
+  }
+
+  function hasStampContent(cfg) {
+    if (!cfg) return false;
+    return Boolean(
+      (cfg.txt || '').trim() ||
+      (cfg.note || '').trim() ||
+      (cfg.loc || '').trim() ||
+      (cfg.coord || '').trim() ||
+      (cfg.weather || '').trim() ||
+      (cfg.alt || '').trim() ||
+      (cfg.author || '').trim()
+    );
+  }
+
+  function getCardSummary(cfg) {
+    const parts = [];
+    if ((cfg.txt || '').trim()) parts.push(cfg.txt.trim());
+    if ((cfg.loc || '').trim()) parts.push(cfg.loc.trim());
+    if ((cfg.coord || '').trim()) parts.push(cfg.coord.trim());
+    if ((cfg.note || '').trim()) parts.push(cfg.note.trim().replace(/\s+/g, ' '));
+    if (!parts.length && (cfg.tpl === 'work' || cfg.tpl === 'geo') && (cfg.title || '').trim()) {
+      parts.push(cfg.title.trim());
+    }
+    return parts.join(' · ') || '已设置标注';
+  }
+
+  // ===== 统一多模板 Canvas 排版与绘制（4 套现场模板，自动换行、防溢出、所见即所得） =====
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function isDarkHex(hex) {
+    if (!hex || hex[0] !== '#') return false;
+    const h = hex.length === 4
+      ? hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3]
+      : hex.slice(1, 7);
+    const r = parseInt(h.slice(0, 2), 16) || 0;
+    const g = parseInt(h.slice(2, 4), 16) || 0;
+    const b = parseInt(h.slice(4, 6), 16) || 0;
+    return (r * 0.299 + g * 0.587 + b * 0.114) < 90;
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function wrapParagraph(ctx, text, maxW) {
+    const result = [];
+    const paras = String(text || '').split(/\r?\n/);
+    for (const para of paras) {
+      const trimmed = para.trim();
+      if (!trimmed) continue;
+      if (ctx.measureText(trimmed).width <= maxW) {
+        result.push(trimmed);
+        continue;
+      }
+      let cur = '';
+      for (const ch of trimmed) {
+        if (cur && ctx.measureText(cur + ch).width > maxW) {
+          result.push(cur);
+          cur = ch;
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur) result.push(cur);
+    }
+    return result;
+  }
+
+  function buildTemplateLines(cfg) {
+    const tpl = cfg.tpl || 'classic';
+    const rawTxt = (cfg.txt || '').trim();
+    const parsed = parseStampDateTime(rawTxt);
+    const week = cfg.showWeek && parsed ? getWeekdayZh(parsed) : '';
+    const timeLine = rawTxt ? (week ? `${rawTxt}  ${week}` : rawTxt) : '';
+    const loc = (cfg.loc || '').trim();
+    const coord = (cfg.coord || '').trim();
+    const note = (cfg.note || '').trim();
+    const weather = (cfg.weather || '').trim();
+    const alt = (cfg.alt || '').trim();
+    const author = (cfg.author || '').trim();
+    const title = (cfg.title || '').trim();
+
+    const rows = [];
+    let headerTitle = '';
+    let clockBig = '';
+    let clockSub = '';
+
+    if (tpl === 'classic') {
+      if (timeLine) rows.push({ text: timeLine, scale: 1.0, bold: true });
+      if (loc) rows.push({ text: `地点：${loc}`, scale: 0.78, bold: true });
+      if (coord) rows.push({ text: `经纬：${coord}`, scale: 0.74, bold: false });
+      const extraMeta = [weather, alt, author].filter(Boolean).join('  ');
+      if (extraMeta) rows.push({ text: extraMeta, scale: 0.72, bold: false });
+      if (note) rows.push({ text: note, scale: 0.80, bold: false });
+    } else if (tpl === 'work') {
+      headerTitle = title;
+      if (timeLine) rows.push({ text: `时间：${timeLine}`, scale: 0.84, bold: true });
+      if (loc) rows.push({ text: `地点：${loc}`, scale: 0.82, bold: true });
+      if (coord) rows.push({ text: `经纬：${coord}`, scale: 0.78, bold: false });
+      if (weather) rows.push({ text: `天气：${weather}`, scale: 0.76, bold: false });
+      if (alt) rows.push({ text: `海拔：${alt}`, scale: 0.76, bold: false });
+      if (author) rows.push({ text: `记录：${author}`, scale: 0.76, bold: false });
+      if (note) rows.push({ text: `备注：${note}`, scale: 0.80, bold: false });
+    } else if (tpl === 'geo') {
+      headerTitle = title;
+      if (coord) rows.push({ text: coord, scale: 0.94, bold: true, accent: true });
+      if (timeLine) rows.push({ text: `时间  ${timeLine}`, scale: 0.80, bold: true });
+      if (loc) rows.push({ text: `地点  ${loc}`, scale: 0.80, bold: false });
+      if (alt) rows.push({ text: `方位  ${alt}`, scale: 0.76, bold: false });
+      if (weather) rows.push({ text: `天气  ${weather}`, scale: 0.76, bold: false });
+      if (author) rows.push({ text: `人员  ${author}`, scale: 0.76, bold: false });
+      if (note) rows.push({ text: `说明  ${note}`, scale: 0.78, bold: false });
+    } else if (tpl === 'clock') {
+      const pureTimeMatch = rawTxt.match(/^(\d{2}:\d{2})(?::(\d{2}))?$/);
+      if (parsed && parsed.hasTime) {
+        clockBig = parsed.hmsColon;
+        clockSub = `${parsed.ymdDash}${week ? '  ' + week : ''}`;
+      } else if (pureTimeMatch) {
+        clockBig = rawTxt;
+        clockSub = '';
+      } else if (rawTxt) {
+        rows.push({ text: timeLine, scale: 1.0, bold: true });
+      }
+      if (loc) rows.push({ text: loc, scale: 0.82, bold: true });
+      if (coord) rows.push({ text: coord, scale: 0.76, bold: false });
+      const extraMeta = [weather, alt, author].filter(Boolean).join(' · ');
+      if (extraMeta) rows.push({ text: extraMeta, scale: 0.74, bold: false });
+      if (note) rows.push({ text: note, scale: 0.80, bold: false });
+    }
+
+    return { tpl, headerTitle, clockBig, clockSub, rows };
+  }
+
+  function measureStampModel(ctx, w, h, cfg, fs) {
+    const fontFamily = '"Microsoft YaHei","HarmonyOS Sans SC","PingFang SC",sans-serif';
+    const data = buildTemplateLines(cfg);
+    if (!data.headerTitle && !data.clockBig && !data.rows.length) return null;
+
+    const style = cfg.style || 'outline';
+    const isCard = data.tpl === 'work' || data.tpl === 'geo';
+    const showBoxBg = style === 'box';
+    const showHeaderBg = isCard && style === 'box';
+    const hasAccentBar = (data.tpl === 'work' || data.tpl === 'clock') && style !== 'plain';
+    const margin = Math.max(4, Math.round(Math.min(w, h) * 0.022));
+    const maxBoxW = Math.max(40, w - margin * 2);
+
+    const padX = showBoxBg ? Math.round(fs * 0.42) : Math.round(fs * 0.16);
+    const padY = showBoxBg ? Math.round(fs * 0.28) : Math.round(fs * 0.12);
+    const barW = hasAccentBar ? Math.max(3, Math.round(fs * 0.13)) : 0;
+    const barGap = hasAccentBar ? Math.round(fs * 0.26) : 0;
+    const fullInnerW = Math.max(24, maxBoxW - padX * 2);
+    const innerMaxW = Math.max(24, maxBoxW - padX * 2 - barW - barGap);
+
+    const measuredRows = [];
+    let maxContentW = 0;
+    let maxHeaderW = 0;
+    let totalContentH = 0;
+
+    let headerH = 0;
+    let headerLines = [];
+    let headerFs = 0;
+    let headerLineH = 0;
+    if (data.headerTitle) {
+      headerFs = Math.max(7, Math.round(fs * 0.84));
+      headerLineH = Math.round(headerFs * 1.35);
+      ctx.font = `bold ${headerFs}px ${fontFamily}`;
+      headerLines = wrapParagraph(ctx, data.headerTitle, fullInnerW);
+      if (headerLines.length > 2) {
+        headerLines = [headerLines[0], headerLines[1].slice(0, -1) + '…'];
+      }
+      for (const hl of headerLines) {
+        maxHeaderW = Math.max(maxHeaderW, ctx.measureText(hl).width);
+      }
+      headerH = headerLines.length * headerLineH + (showHeaderBg ? Math.round(headerFs * 0.52) : Math.round(headerFs * 0.2));
+    }
+
+    let clockH = 0;
+    let clockBigFs = 0;
+    let clockSubFs = 0;
+    let clockBigW = 0;
+    let clockStacked = false;
+    let clockSubLines = [];
+    let clockSubLineH = 0;
+    if (data.clockBig) {
+      clockBigFs = Math.max(10, Math.round(fs * 1.38));
+      clockSubFs = Math.max(7, Math.round(fs * 0.72));
+      ctx.font = `bold ${clockBigFs}px ${fontFamily}`;
+      clockBigW = ctx.measureText(data.clockBig).width;
+      if (clockBigW > innerMaxW && clockBigW > 0) {
+        clockBigFs = Math.max(8, Math.floor(clockBigFs * (innerMaxW / clockBigW)));
+        ctx.font = `bold ${clockBigFs}px ${fontFamily}`;
+        clockBigW = ctx.measureText(data.clockBig).width;
+      }
+      const gap = Math.round(fs * 0.36);
+      ctx.font = `bold ${clockSubFs}px ${fontFamily}`;
+      const subW = data.clockSub ? ctx.measureText(data.clockSub).width : 0;
+      clockSubLineH = Math.round(clockSubFs * 1.3);
+
+      if (data.clockSub && (clockBigW + gap + subW <= innerMaxW)) {
+        clockStacked = false;
+        clockSubLines = [data.clockSub];
+        maxContentW = Math.max(maxContentW, clockBigW + gap + subW);
+        clockH = Math.round(clockBigFs * 1.15);
+      } else {
+        clockStacked = Boolean(data.clockSub);
+        clockSubLines = data.clockSub ? wrapParagraph(ctx, data.clockSub, innerMaxW) : [];
+        let subMaxW = 0;
+        for (const sl of clockSubLines) subMaxW = Math.max(subMaxW, ctx.measureText(sl).width);
+        maxContentW = Math.max(maxContentW, clockBigW, subMaxW);
+        clockH = Math.round(clockBigFs * 1.12) + (clockSubLines.length ? Math.round(fs * 0.14) + clockSubLines.length * clockSubLineH : 0);
+      }
+      totalContentH += clockH + (data.rows.length ? Math.round(fs * 0.2) : 0);
+    }
+
+    for (const row of data.rows) {
+      const rFs = Math.max(6, Math.round(fs * row.scale));
+      ctx.font = `${row.bold ? 'bold ' : ''}${rFs}px ${fontFamily}`;
+      const wrapped = wrapParagraph(ctx, row.text, innerMaxW);
+      const lineH = Math.round(rFs * 1.32);
+      for (const line of wrapped) {
+        const lw = ctx.measureText(line).width;
+        maxContentW = Math.max(maxContentW, lw);
+        measuredRows.push({ text: line, fs: rFs, bold: row.bold, accent: row.accent, lineH });
+        totalContentH += lineH;
+      }
+    }
+
+    const bodyWidth = maxContentW + barW + barGap;
+    const boxW = Math.min(maxBoxW, Math.ceil(Math.max(bodyWidth, maxHeaderW) + padX * 2));
+    const bodyPadTop = headerH ? (showHeaderBg ? Math.round(fs * 0.24) : Math.round(fs * 0.14)) : padY;
+    const boxH = Math.ceil(headerH + bodyPadTop + totalContentH + padY);
+
+    return {
+      ...data,
+      fs, fontFamily, style, isCard, showBoxBg, showHeaderBg, hasAccentBar,
+      margin, padX, padY, bodyPadTop, barW, barGap,
+      headerH, headerLines, headerFs, headerLineH,
+      clockH, clockBigFs, clockSubFs, clockBigW, clockStacked, clockSubLines, clockSubLineH,
+      measuredRows, boxW, boxH
+    };
+  }
+
+  function computeLayout(ctx, w, h, cfg) {
+    if (!hasStampContent(cfg)) return null;
+    const minSide = Math.min(w, h);
+    let fs = Math.max(8, Math.round(minSide * (cfg.sz || 56) / 1000));
+    const margin = Math.max(4, Math.round(minSide * 0.022));
+    const maxBoxH = Math.max(24, h - margin * 2);
+
+    let model = measureStampModel(ctx, w, h, cfg, fs);
+    if (!model) return null;
+
+    let guard = 0;
+    while (model.boxH > maxBoxH && fs > 7 && guard++ < 6) {
+      fs = Math.max(7, Math.floor(fs * (maxBoxH / model.boxH) * 0.96));
+      model = measureStampModel(ctx, w, h, cfg, fs);
+    }
+
+    // 极端超长备注兜底：若缩到最小字号仍超高，截断多余行并加省略号防上下裁切
+    if (model.boxH > maxBoxH && model.measuredRows.length > 1) {
+      let curH = model.boxH;
+      while (curH > maxBoxH && model.measuredRows.length > 1) {
+        const dropped = model.measuredRows.pop();
+        curH -= dropped.lineH;
+      }
+      const last = model.measuredRows[model.measuredRows.length - 1];
+      if (last && !last.text.endsWith('…')) last.text = last.text.slice(0, -1) + '…';
+      model.boxH = Math.min(maxBoxH, Math.ceil(curH));
+    }
+
+    const availW = Math.max(0, w - margin * 2 - model.boxW);
+    const availH = Math.max(0, h - margin * 2 - model.boxH);
+    const nx = clamp(cfg.x === undefined ? 0.5 : cfg.x, 0, 1);
+    const ny = clamp(cfg.y === undefined ? 0.98 : cfg.y, 0, 1);
+
+    const bx = availW > 0 ? margin + availW * nx : Math.max(0, (w - model.boxW) / 2);
+    const by = availH > 0 ? margin + availH * ny : Math.max(0, (h - model.boxH) / 2);
+
+    return { ...model, availW, availH, bx, by };
+  }
+
+  function drawStyledText(ctx, text, x, y, fs, bold, fontFamily, color, useOutline, darkText) {
+    ctx.font = `${bold ? 'bold ' : ''}${fs}px ${fontFamily}`;
+    if (useOutline) {
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.lineWidth = Math.max(1.8, fs * 0.09);
+      ctx.strokeStyle = darkText ? 'rgba(255,255,255,0.88)' : 'rgba(0,0,0,0.84)';
+      ctx.shadowColor = darkText ? 'rgba(255,255,255,0.38)' : 'rgba(0,0,0,0.68)';
+      ctx.shadowBlur = Math.max(2, fs * 0.14);
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = Math.max(1, Math.round(fs * 0.04));
+      ctx.strokeText(text, x, y);
+      ctx.shadowColor = 'transparent';
+    }
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+
+  function drawStamp(ctx, w, h, cfg, isPreview = false) {
+    const lay = computeLayout(ctx, w, h, cfg);
+    if (!lay) return null;
+
+    const op = clamp((cfg.op === undefined ? 95 : cfg.op) / 100, 0.1, 1);
+    const cl = cfg.cl || '#ffffff';
+    const darkText = isDarkHex(cl);
+    const radius = Math.max(4, Math.round(lay.fs * 0.22));
+    const useOutline = lay.style === 'outline';
+
+    ctx.save();
+    ctx.globalAlpha = op;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+
+    // 1. 仅在「半透明底」字效下绘制圆角卡片底板（保证 黑边阴影 / 半透明底 / 纯文字 三种字效鲜明区分）
+    if (lay.showBoxBg) {
+      ctx.fillStyle = darkText ? 'rgba(255,255,255,0.80)' : 'rgba(12,16,24,0.64)';
+      drawRoundedRect(ctx, lay.bx, lay.by, lay.boxW, lay.boxH, radius);
+      ctx.fill();
+      if (lay.isCard) {
+        ctx.strokeStyle = darkText ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.18)';
+        ctx.lineWidth = Math.max(1, lay.fs * 0.03);
+        ctx.stroke();
+      }
+    }
+
+    // 2. 卡片顶部标题（半透明底带色条，黑边阴影/纯文字无悬空色块）
+    if (lay.headerH && lay.headerLines.length) {
+      if (lay.showHeaderBg) {
+        ctx.save();
+        drawRoundedRect(ctx, lay.bx, lay.by, lay.boxW, lay.boxH, radius);
+        ctx.clip();
+        ctx.fillStyle = lay.tpl === 'geo' ? 'rgba(16,185,129,0.90)' : 'rgba(14,165,233,0.92)';
+        ctx.fillRect(lay.bx, lay.by, lay.boxW, lay.headerH);
+        ctx.restore();
+      }
+      const hColor = lay.showHeaderBg
+        ? '#ffffff'
+        : (cl.toLowerCase() === '#ffffff' ? (lay.tpl === 'geo' ? '#34d399' : '#38bdf8') : cl);
+      const startY = lay.by + (lay.headerH - lay.headerLines.length * lay.headerLineH) / 2;
+      lay.headerLines.forEach((hl, i) => {
+        drawStyledText(
+          ctx, hl, lay.bx + lay.padX, startY + i * lay.headerLineH + lay.headerLineH / 2,
+          lay.headerFs, true, lay.fontFamily, hColor, useOutline && !lay.showHeaderBg, darkText
+        );
+      });
+    }
+
+    // 3. 左侧彩条（非纯文字模式下绘制）
+    const bodyTop = lay.by + lay.headerH + lay.bodyPadTop;
+    const bodyHeight = lay.boxH - lay.headerH - lay.bodyPadTop - lay.padY;
+    if (lay.hasAccentBar && bodyHeight > 4) {
+      ctx.fillStyle = lay.tpl === 'clock' ? '#fbbf24' : '#38bdf8';
+      drawRoundedRect(ctx, lay.bx + lay.padX, bodyTop, lay.barW, bodyHeight, Math.max(2, lay.barW / 2));
+      ctx.fill();
+    }
+
+    const contentX = lay.bx + lay.padX + lay.barW + lay.barGap;
+    let curY = bodyTop;
+
+    // 4. 打卡大时间行（自动同行或换行，永不溢出/消失）
+    if (lay.clockBig) {
+      const bigH = Math.round(lay.clockBigFs * 1.12);
+      const cy = curY + bigH / 2;
+      drawStyledText(ctx, lay.clockBig, contentX, cy, lay.clockBigFs, true, lay.fontFamily, cl, useOutline, darkText);
+      if (lay.clockSubLines.length) {
+        if (!lay.clockStacked) {
+          const subX = contentX + lay.clockBigW + Math.round(lay.fs * 0.36);
+          drawStyledText(ctx, lay.clockSubLines[0], subX, cy, lay.clockSubFs, true, lay.fontFamily, cl, useOutline, darkText);
+        } else {
+          let sy = curY + bigH + Math.round(lay.fs * 0.14);
+          for (const sl of lay.clockSubLines) {
+            drawStyledText(ctx, sl, contentX, sy + lay.clockSubLineH / 2, lay.clockSubFs, true, lay.fontFamily, cl, useOutline, darkText);
+            sy += lay.clockSubLineH;
+          }
+        }
+      }
+      curY += lay.clockH + (lay.measuredRows.length ? Math.round(lay.fs * 0.2) : 0);
+    }
+
+    // 5. 多行正文（仅白色默认文字时给经纬重点行上亮黄，用户改选其他颜色时尊重用户颜色）
+    for (const row of lay.measuredRows) {
+      const rowColor = (row.accent && cl.toLowerCase() === '#ffffff') ? '#fde047' : cl;
+      drawStyledText(
+        ctx,
+        row.text,
+        contentX,
+        curY + row.lineH / 2,
+        row.fs,
+        row.bold,
+        lay.fontFamily,
+        rowColor,
+        useOutline,
+        darkText
+      );
+      curY += row.lineH;
+    }
+
+    ctx.restore();
+
+    if (isPreview) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,212,255,0.88)';
+      ctx.lineWidth = Math.max(1.5, Math.min(w, h) * 0.0025);
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(lay.bx - 2, lay.by - 2, lay.boxW + 4, lay.boxH + 4);
+      ctx.restore();
+    }
+
+    return lay;
+  }
+
+  // ===== 纵深二次二进制清洗器（剥离 EXIF/XMP/ICC/COM/PNG 文本与时间块及尾垃圾） =====
+  function concatUint8(chunks) {
+    const total = chunks.reduce((s, a) => s + a.length, 0);
+    const out = new Uint8Array(total);
+    let pos = 0;
+    for (const a of chunks) {
+      out.set(a, pos);
+      pos += a.length;
+    }
+    return out;
+  }
+
+  function scrubJpegBytes(u8) {
+    if (u8.length < 4 || u8[0] !== 0xFF || u8[1] !== 0xD8) throw new Error('JPEG 头校验失败');
+    const out = [new Uint8Array([0xFF, 0xD8])];
+    let i = 2;
+    const len = u8.length;
+    let hasSos = false, hasEoi = false;
+
+    while (i < len) {
+      if (u8[i] !== 0xFF) break;
+      while (i < len && u8[i] === 0xFF) i++;
+      if (i >= len) break;
+      const marker = u8[i++];
+
+      if (marker === 0xD9) { out.push(new Uint8Array([0xFF, 0xD9])); hasEoi = true; break; }
+      if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) { out.push(new Uint8Array([0xFF, marker])); continue; }
+      if (i + 2 > len) break;
+      const segLen = (u8[i] << 8) | u8[i + 1];
+      if (segLen < 2 || i + segLen > len) break;
+
+      if (marker === 0xE0) {
+        const isJfif = segLen >= 16 &&
+          u8[i + 2] === 0x4A && u8[i + 3] === 0x46 && u8[i + 4] === 0x49 &&
+          u8[i + 5] === 0x46 && u8[i + 6] === 0x00;
+        if (isJfif) {
+          const hasThumb = u8[i + 14] !== 0 || u8[i + 15] !== 0;
+          if (!hasThumb && segLen === 16) {
+            out.push(new Uint8Array([0xFF, 0xE0]), u8.subarray(i, i + segLen));
+          } else {
+            out.push(new Uint8Array([
+              0xFF, 0xE0, 0x00, 0x10,
+              0x4A, 0x46, 0x49, 0x46, 0x00,
+              0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00
+            ]));
+          }
+        }
+        i += segLen;
+        continue;
+      }
+
+      if ((marker >= 0xE1 && marker <= 0xEF) || marker === 0xFE) { i += segLen; continue; }
+
+      out.push(new Uint8Array([0xFF, marker]), u8.subarray(i, i + segLen));
+      i += segLen;
+
+      if (marker === 0xDA) {
+        hasSos = true;
+        const scanStart = i;
+        let p = i;
+        while (p < len) {
+          if (u8[p] === 0xFF) {
+            if (p + 1 >= len) { p = len; break; }
+            const nxt = u8[p + 1];
+            if (nxt === 0x00 || (nxt >= 0xD0 && nxt <= 0xD7)) { p += 2; continue; }
+            break;
+          }
+          p++;
+        }
+        out.push(u8.subarray(scanStart, p));
+        i = p;
+      }
+    }
+
+    if (!hasSos || !hasEoi) throw new Error('JPEG 结构清洗校验失败');
+    return concatUint8(out);
+  }
+
+  function scrubPngBytes(u8) {
+    const sig = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+    if (u8.length < 33) throw new Error('PNG 数据过短');
+    for (let k = 0; k < 8; k++) if (u8[k] !== sig[k]) throw new Error('PNG 头校验失败');
+    const allow = new Set(['IHDR', 'PLTE', 'tRNS', 'sRGB', 'IDAT', 'IEND']);
+    const out = [u8.subarray(0, 8)];
+    let offset = 8;
+    let hasIhdr = false, hasIdat = false, hasIend = false;
+
+    while (offset + 12 <= u8.length) {
+      const chunkLen = (u8[offset] * 0x1000000) + ((u8[offset + 1] << 16) | (u8[offset + 2] << 8) | u8[offset + 3]);
+      const total = 12 + chunkLen;
+      if (offset + total > u8.length) break;
+      const type = String.fromCharCode(u8[offset + 4], u8[offset + 5], u8[offset + 6], u8[offset + 7]);
+      if (allow.has(type)) {
+        out.push(u8.subarray(offset, offset + total));
+        if (type === 'IHDR') hasIhdr = true;
+        if (type === 'IDAT') hasIdat = true;
+        if (type === 'IEND') { hasIend = true; break; }
+      }
+      offset += total;
+    }
+
+    if (!hasIhdr || !hasIdat || !hasIend) throw new Error('PNG 结构清洗校验失败');
+    return concatUint8(out);
+  }
+
+  // ===== 轻量缩略图与全分辨率输出 =====
+  function renderThumbnail(item) {
+    const maxEdge = 420;
+    const scale = Math.min(1, maxEdge / Math.max(item.w, item.h));
+    const tw = Math.max(1, Math.round(item.w * scale));
+    const th = Math.max(1, Math.round(item.h * scale));
+    const c = document.createElement('canvas');
+    c.width = tw;
+    c.height = th;
+    const cx = c.getContext('2d');
+    if (!cx) return Promise.resolve();
+    cx.imageSmoothingEnabled = true;
+    cx.imageSmoothingQuality = 'high';
+    cx.fillStyle = '#ffffff';
+    cx.fillRect(0, 0, tw, th);
+    cx.drawImage(item.img, 0, 0, tw, th);
+    if (item.saved && hasStampContent(item.cfg)) {
+      drawStamp(cx, tw, th, item.cfg, false);
+    }
+    return new Promise(resolve => {
+      c.toBlob(b => {
+        c.width = 0;
+        c.height = 0;
+        if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+        item.thumbUrl = b ? URL.createObjectURL(b) : item.url;
+        resolve();
+      }, 'image/jpeg', 0.85);
+    });
+  }
+
+  async function renderCleanOutput(item, fmt) {
+    const maxCanvasEdge = 16384;
+    const ratio = Math.min(1, maxCanvasEdge / Math.max(item.w, item.h));
+    const outW = Math.max(1, Math.round(item.w * ratio));
+    const outH = Math.max(1, Math.round(item.h * ratio));
+
+    const c = document.createElement('canvas');
+    c.width = outW;
+    c.height = outH;
+    const cx = c.getContext('2d');
+    if (!cx) {
+      c.width = 0;
+      c.height = 0;
+      throw new Error('设备内存不足，无法创建画布');
+    }
+
+    cx.imageSmoothingEnabled = true;
+    cx.imageSmoothingQuality = 'high';
+    if (fmt === 'jpeg') {
+      cx.fillStyle = '#ffffff';
+      cx.fillRect(0, 0, outW, outH);
+    }
+    cx.drawImage(item.img, 0, 0, outW, outH);
+    drawStamp(cx, outW, outH, item.cfg, false);
+
+    const mime = fmt === 'png' ? 'image/png' : 'image/jpeg';
+    const quality = fmt === 'png' ? undefined : 0.92;
+    const rawBlob = await new Promise((resolve, reject) => {
+      c.toBlob(b => {
+        c.width = 0;
+        c.height = 0;
+        if (!b) reject(new Error('生成图片失败'));
+        else resolve(b);
+      }, mime, quality);
+    });
+
+    const rawBytes = new Uint8Array(await rawBlob.arrayBuffer());
+    const cleanBytes = fmt === 'png' ? scrubPngBytes(rawBytes) : scrubJpegBytes(rawBytes);
+    return { bytes: cleanBytes, blob: new Blob([cleanBytes], { type: mime }), mime };
+  }
+
+  // ===== 提示、并发锁与弹窗 =====
+  function showMsg(text, type = 'ok', duration = 3800) {
+    const el = $('st');
+    clearTimeout(msgTimer);
+    el.textContent = text;
+    el.className = 'st ' + type;
+    if (duration > 0) msgTimer = setTimeout(() => { el.className = 'st'; }, duration);
+  }
+
+  function showEdMsg(text, duration = 3000) {
+    const el = $('edMsg');
+    clearTimeout(edMsgTimer);
+    el.textContent = text;
+    if (duration > 0) edMsgTimer = setTimeout(() => { el.textContent = ''; }, duration);
+  }
+
+  function syncToolbarState() {
+    const noFiles = list.length === 0;
+    const dis = busy || noFiles;
+    $('btnApplyMenu').disabled = dis;
+    $('btnSaveGallery').disabled = dis;
+    $('btnExportZip').disabled = dis;
+    $('btnExportEach').disabled = dis;
+    $('btnShareFiles').disabled = dis;
+    $('btnClear').disabled = dis;
+    $('expFmt').disabled = busy;
+    $('fiCam').disabled = busy;
+    $('up').classList.toggle('busy', busy);
+    $('camBtn').classList.toggle('busy', busy);
+    $('gr').classList.toggle('busy', busy);
+    $('btnExportZip').textContent = list.length > 1 ? '📦 打包导出 (ZIP)' : '💾 导出照片';
+  }
+
+  function setBusy(flag) {
+    busy = flag;
+    syncToolbarState();
+  }
+
+  function askConfirm(title, body, okText = '确定继续', singleBtn = false, altText = '') {
+    return new Promise(resolve => {
+      $('modalTitle').textContent = title;
+      $('modalBody').textContent = body;
+      $('modalOk').textContent = okText;
+      $('modalCancel').style.display = singleBtn ? 'none' : 'inline-flex';
+      $('modalAlt').style.display = altText ? 'inline-flex' : 'none';
+      if (altText) $('modalAlt').textContent = altText;
+      $('modalBg').classList.add('on');
+      const cleanup = val => {
+        $('modalBg').classList.remove('on');
+        $('modalOk').onclick = null;
+        $('modalCancel').onclick = null;
+        $('modalAlt').onclick = null;
+        $('modalBg').onclick = null;
+        modalDismiss = null;
+        resolve(val);
+      };
+      modalDismiss = () => cleanup(false);
+      $('modalOk').onclick = () => cleanup(true);
+      $('modalAlt').onclick = () => cleanup('alt');
+      $('modalCancel').onclick = () => cleanup(false);
+      $('modalBg').onclick = e => { if (e.target === $('modalBg')) cleanup(false); };
+    });
+  }
+
+  // ===== 列表渲染 =====
+  function renderList() {
+    const g = $('gr');
+    g.innerHTML = '';
+    $('emptyTip').style.display = list.length ? 'none' : 'block';
+
+    let savedCnt = 0;
+    list.forEach((item, index) => {
+      if (item.saved) savedCnt++;
+      const card = document.createElement('div');
+      card.className = 'cd' + (item.saved ? ' done' : '');
+
+      const mk = document.createElement('div');
+      mk.className = 'mk';
+      mk.textContent = item.saved ? '✅ 已设置' : '待设置';
+
+      const del = document.createElement('button');
+      del.className = 'del';
+      del.type = 'button';
+      del.title = '移除这张照片';
+      del.textContent = '×';
+      del.onclick = e => {
+        e.stopPropagation();
+        if (!busy) removeItem(item.id);
+      };
+
+      const img = document.createElement('img');
+      img.src = item.thumbUrl || item.url;
+      img.alt = `照片 ${index + 1}`;
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+
+      const nm = document.createElement('div');
+      nm.className = 'nm';
+      nm.textContent = `照片 ${index + 1}`;
+
+      const sub = document.createElement('div');
+      sub.className = 'sub';
+      sub.textContent = item.saved ? getCardSummary(item.cfg) : `${item.w} × ${item.h} · 点击编辑`;
+
+      meta.append(nm, sub);
+      card.append(mk, del, img, meta);
+      card.onclick = () => { if (!busy) edOpen(item.id); };
+      g.appendChild(card);
+    });
+
+    $('ctr').textContent = `${list.length} 张照片（已设 ${savedCnt} 张）`;
+    syncToolbarState();
+  }
+
+  function removeItem(id) {
+    const idx = list.findIndex(x => x.id === id);
+    if (idx < 0) return;
+    const [removed] = list.splice(idx, 1);
+    if (removed.url) URL.revokeObjectURL(removed.url);
+    if (removed.thumbUrl) URL.revokeObjectURL(removed.thumbUrl);
+    if (!list.length) hasUnexportedWork = false;
+    renderList();
+  }
+
+  // ===== 安全加载照片 =====
+  function loadImageSafe(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const timer = setTimeout(() => {
+        img.onload = img.onerror = null;
+        reject(new Error('加载超时'));
+      }, 15000);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); reject(new Error('格式不支持或文件已损坏')); };
+      img.src = url;
+    });
+  }
+
+  async function isAnimatedGif(file) {
+    try {
+      if (file.type !== 'image/gif' && !/\.gif$/i.test(file.name)) return false;
+      const buf = new Uint8Array(await file.slice(0, 262144).arrayBuffer());
+      if (buf.length < 14 || buf[0] !== 0x47 || buf[1] !== 0x49 || buf[2] !== 0x46) return false;
+      let frames = 0;
+      for (let i = 6; i < buf.length - 3; i++) {
+        if (buf[i] === 0x21 && buf[i + 1] === 0xF9 && buf[i + 2] === 0x04) {
+          if (++frames > 1) return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  async function loadFiles(files, autoOpenSingle = false) {
+    if (busy || !files.length) return;
+    setBusy(true);
+    const errList = [];
+    let added = 0;
+    let lastAddedId = null;
+    let gifWarn = 0;
+    $('errTip').style.display = 'none';
+    $('errTip').textContent = '';
+
+    try {
+      for (const f of files) {
+        const isHeic = /\.heic$|\.heif$/i.test(f.name) || /heic|heif/i.test(f.type || '');
+        const isImg = isHeic || (f.type && f.type.startsWith('image/')) || /\.(jpe?g|png|webp|bmp|gif)$/i.test(f.name);
+        if (!isImg) { errList.push(`${f.name}（不是图片文件）`); continue; }
+
+        const url = URL.createObjectURL(f);
+        try {
+          const [img, animated] = await Promise.all([loadImageSafe(url), isAnimatedGif(f)]);
+          if (animated) gifWarn++;
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (!w || !h) throw new Error('图片尺寸无效');
+
+          const item = {
+            id: ++nextId,
+            img,
+            w,
+            h,
+            url,
+            thumbUrl: null,
+            saved: false,
+            cfg: { ...templateCfg, txt: '' }
+          };
+          await renderThumbnail(item);
+          list.push(item);
+          lastAddedId = item.id;
+          added++;
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          const hint = isHeic
+            ? '高效 HEIC 格式暂不支持，请在手机「相机设置」关闭高效格式或转 JPG 再试'
+            : (err.message || '无法读取');
+          errList.push(`${f.name}（${hint}）`);
+        }
+      }
+
+      if (added > 0) {
+        hasUnexportedWork = true;
+        const extra = gifWarn ? `（其中 ${gifWarn} 张动态 GIF 将按首帧静态图导出）` : '';
+        showMsg(`已导入 ${added} 张照片，点击任意一张即可编辑时间、地点与经纬度${extra}`, 'info', 4000);
+      }
+      if (errList.length) {
+        $('errTip').textContent = `⚠️ 有 ${errList.length} 个文件未能加载，已跳过：${errList.slice(0, 3).join('；')}${errList.length > 3 ? ' 等' : ''}`;
+        $('errTip').style.display = 'block';
+      }
+    } finally {
+      setBusy(false);
+      renderList();
+      if (autoOpenSingle && added === 1 && lastAddedId !== null) {
+        edOpen(lastAddedId);
+      }
+    }
+  }
+
+  $('fi').onchange = e => { if (e.target.files.length) loadFiles([...e.target.files], false); e.target.value = ''; };
+  $('fiCam').onchange = e => { if (e.target.files.length) loadFiles([...e.target.files], true); e.target.value = ''; };
+  $('up').onclick = () => { if (!busy) $('fi').click(); };
+
+  window.addEventListener('dragover', e => {
+    e.preventDefault();
+    if (!busy && !$('ed').classList.contains('on')) $('up').classList.add('drag');
+  });
+  window.addEventListener('dragleave', e => { if (e.relatedTarget === null) $('up').classList.remove('drag'); });
+  window.addEventListener('drop', e => {
+    e.preventDefault();
+    $('up').classList.remove('drag');
+    if (busy || $('ed').classList.contains('on')) return;
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) loadFiles([...e.dataTransfer.files]);
+  });
+
+  // ===== 编辑器标签页切换 =====
+  function switchEditorTab(tabName) {
+    currentTab = tabName;
+    document.querySelectorAll('#edTabs .ed-tab').forEach(b => {
+      b.classList.toggle('ac', b.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.ed-bot .ed-panel').forEach(p => {
+      p.classList.toggle('on', p.dataset.panel === tabName);
+    });
+    if (tabName === 'layout') {
+      kbdTarget = 'pos';
+      if (!isTouchLike && $('edC')) $('edC').focus({ preventScroll: true });
+    } else if (tabName === 'content') {
+      kbdTarget = 'time';
+      if (draftCfg) focusTimeFieldOnPc();
+    }
+    requestAnimationFrame(fitEditorCanvas);
+  }
+  document.querySelectorAll('#edTabs .ed-tab').forEach(b => {
+    b.onclick = () => switchEditorTab(b.dataset.tab);
+  });
+
+  // ===== 编辑器核心 =====
+  let dragging = false;
+  let grabDx = 0;
+  let grabDy = 0;
+
+  function resetDragState() {
+    dragging = false;
+    $('edC').classList.remove('dragging');
+  }
+
+  function buildEditorBase(item) {
+    const maxEdge = 1600;
+    const scale = Math.min(1, maxEdge / Math.max(item.w, item.h));
+    const pw = Math.max(1, Math.round(item.w * scale));
+    const ph = Math.max(1, Math.round(item.h * scale));
+    const base = document.createElement('canvas');
+    base.width = pw;
+    base.height = ph;
+    const cx = base.getContext('2d');
+    if (!cx) return;
+    cx.imageSmoothingEnabled = true;
+    cx.imageSmoothingQuality = 'high';
+    cx.drawImage(item.img, 0, 0, pw, ph);
+    editorBaseCanvas = base;
+
+    const c = $('edC');
+    c.width = pw;
+    c.height = ph;
+    fitEditorCanvas();
+  }
+
+  function fitEditorCanvas() {
+    if (!editorBaseCanvas || !$('ed').classList.contains('on')) return;
+    const wrap = $('edWrap');
+    const c = $('edC');
+    const availW = Math.max(100, wrap.clientWidth - 20);
+    const availH = Math.max(100, wrap.clientHeight - 20);
+    const scale = Math.min(availW / c.width, availH / c.height, 1);
+    c.style.width = Math.round(c.width * scale) + 'px';
+    c.style.height = Math.round(c.height * scale) + 'px';
+  }
+
+  function renderEditorCanvas() {
+    if (!editorBaseCanvas || !draftCfg) return;
+    const c = $('edC');
+    const cx = c.getContext('2d');
+    if (!cx) return;
+    cx.clearRect(0, 0, c.width, c.height);
+    cx.drawImage(editorBaseCanvas, 0, 0);
+    lastLayout = drawStamp(cx, c.width, c.height, draftCfg, true);
+  }
+
+  function syncPosChips() {
+    if (!draftCfg) return;
+    document.querySelectorAll('#posGrp .chip').forEach(el => {
+      const p = PRESET_POS[el.dataset.pos];
+      const match = Math.abs(draftCfg.x - p.x) < 0.03 && Math.abs(draftCfg.y - p.y) < 0.03;
+      el.classList.toggle('ac', match);
+    });
+  }
+
+  function resetGpsBtn() {
+    gpsToken++;
+    const btn = $('btnGetGps');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '📍 读本机定位';
+    }
+  }
+
+  function syncEditorControls() {
+    if (!draftCfg) return;
+    $('edTxt').value = draftCfg.txt || '';
+    $('edWeek').checked = Boolean(draftCfg.showWeek);
+    $('edNote').value = draftCfg.note || '';
+    $('edLoc').value = draftCfg.loc || '';
+    $('edCoord').value = draftCfg.coord || '';
+    $('edTitle').value = draftCfg.title || '';
+    $('edWeather').value = draftCfg.weather || '';
+    $('edAlt').value = draftCfg.alt || '';
+    $('edAuthor').value = draftCfg.author || '';
+    $('edSz').value = draftCfg.sz;
+    $('szD').textContent = String(draftCfg.sz);
+    $('edOp').value = draftCfg.op;
+    $('opD').textContent = `${draftCfg.op}%`;
+
+    document.querySelectorAll('#tplGrp .chip').forEach(el => {
+      el.classList.toggle('ac', el.dataset.tpl === (draftCfg.tpl || 'classic'));
+    });
+    document.querySelectorAll('#clrGrp .clr').forEach(el => {
+      el.classList.toggle('ac', el.dataset.color.toLowerCase() === (draftCfg.cl || '#ffffff').toLowerCase());
+    });
+    document.querySelectorAll('#styleGrp .chip').forEach(el => {
+      el.classList.toggle('ac', el.dataset.style === (draftCfg.style || 'outline'));
+    });
+    syncPosChips();
+    renderTimeBar();
+    renderAllRecentBars();
+  }
+
+  function edOpen(id, resetTab = true) {
+    const idx = list.findIndex(x => x.id === id);
+    if (idx < 0) return;
+    const item = list[idx];
+    const token = ++openToken;
+    edId = id;
+    resetDragState();
+    resetGpsBtn();
+
+    draftCfg = { ...item.cfg };
+    // 只要是未保存照片且时间为空，始终自动填入当前北京时间，避免模板自带标题/地点导致时间空白
+    if (!item.saved && !(draftCfg.txt || '').trim()) {
+      draftCfg.txt = formatBeijing('full');
+    }
+    draftDirty = false;
+    draftVersion = 0;
+    locEditedSinceClear = false;
+    noteEditedSinceClear = false;
+
+    $('ed').classList.add('on');
+    document.body.style.overflow = 'hidden';
+    $('edNm').textContent = `照片 ${idx + 1}`;
+    $('edIdx').textContent = list.length > 1 ? `${idx + 1}/${list.length}` : '';
+    $('btnPrev').style.display = list.length > 1 ? 'inline-flex' : 'none';
+    $('btnNext').style.display = list.length > 1 ? 'inline-flex' : 'none';
+    $('btnPrev').disabled = idx === 0;
+    $('btnNext').disabled = idx === list.length - 1;
+    $('edMsg').textContent = '';
+
+    syncEditorControls();
+    if (resetTab) {
+      switchEditorTab('content');
+    } else {
+      kbdTarget = currentTab === 'layout' ? 'pos' : 'time';
+    }
+    requestAnimationFrame(() => {
+      if (token !== openToken || edId !== id) return;
+      buildEditorBase(item);
+      renderEditorCanvas();
+      if (!isTouchLike) {
+        if (currentTab === 'content') focusTimeFieldOnPc();
+        else if (currentTab === 'layout' && $('edC')) $('edC').focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function edClose() {
+    openToken++;
+    stopHoldRepeat();
+    resetDragState();
+    resetGpsBtn();
+    $('ed').classList.remove('on');
+    document.body.style.overflow = '';
+    edId = null;
+    draftCfg = null;
+    draftDirty = false;
+    draftVersion = 0;
+    locEditedSinceClear = false;
+    noteEditedSinceClear = false;
+    if (editorBaseCanvas) {
+      editorBaseCanvas.width = 0;
+      editorBaseCanvas.height = 0;
+      editorBaseCanvas = null;
+    }
+    lastLayout = null;
+  }
+
+  async function requestEdClose() {
+    if (saving || switching) return;
+    if (draftDirty) {
+      const ok = await askConfirm('放弃当前修改？', '这张照片刚刚修改过内容还没保存，确定放弃并关闭吗？', '放弃并关闭');
+      if (!ok) return;
+    }
+    edClose();
+  }
+
+  async function edSave(keepOpen = false, outNotices = null) {
+    if (saving) {
+      showEdMsg('正在保存，请稍候...');
+      return false;
+    }
+    const curId = edId;
+    const item = list.find(x => x.id === curId);
+    if (!item || !draftCfg) {
+      if (!keepOpen) edClose();
+      return false;
+    }
+    if (!hasStampContent(draftCfg)) {
+      showEdMsg('⚠️ 请至少填写时间、文字、地点或经纬度中的一项');
+      $('edTxt').focus();
+      return false;
+    }
+
+    saving = true;
+    const recentNotices = [];
+    try {
+      const idx = list.indexOf(item);
+      let snapVer = -1;
+      let loops = 0;
+      const MAX_RECONCILE_LOOPS = 8;
+
+      // 连续对账循环：若缩略图生成耗时期间用户继续打字，自动捕获最新输入并重新落盘
+      while (edId === curId && draftCfg && snapVer !== draftVersion && loops++ < MAX_RECONCILE_LOOPS) {
+        if (!hasStampContent(draftCfg)) {
+          showEdMsg('⚠️ 请至少填写时间、文字、地点或经纬度中的一项');
+          $('edTxt').focus();
+          return false;
+        }
+        snapVer = draftVersion;
+        const snapCfg = { ...draftCfg, txt: (draftCfg.txt || '').trim() };
+        item.cfg = snapCfg;
+        item.saved = true;
+        templateCfg = { ...snapCfg };
+        saveUiPrefs(snapCfg);
+        hasUnexportedWork = true;
+
+        await renderThumbnail(item);
+      }
+
+      // 严格不变量：若达到对账轮次上限后仍有未落盘的新输入，严禁关闭、切图或提示“已保存”，完整保留最新草稿！
+      if (edId === curId && draftCfg && snapVer !== draftVersion) {
+        draftDirty = true;
+        renderList();
+        showEdMsg('⚠️ 检测到保存期间你仍在输入，最新内容尚未保存完成（已完整保留在框中），请停手后再按保存/切图', 6000);
+        return false;
+      }
+
+      if (edId === curId && draftCfg && snapVer === draftVersion) {
+        draftCfg.txt = (draftCfg.txt || '').trim();
+        draftDirty = false;
+      }
+
+      // 仅在开启自动记住且本轮确有编辑该字段时写入本机快捷记录（清空后未修改的旧内容绝不自动恢复）
+      if (locEditedSinceClear) {
+        const rLoc = pushRecentItem(RECENT_LOC_KEY, item.cfg.loc, MAX_RECENT_LOC_LEN);
+        if (!rLoc.ok) recentNotices.push('常用地点写入失败（存储受限）');
+        else if (rLoc.skipped === 'coord') recentNotices.push('地点栏含经纬度，已保留在照片中，未写入本机常用记录');
+        else if (rLoc.skipped === 'too_long') recentNotices.push(`地点超过 ${MAX_RECENT_LOC_LEN} 字，已保留在照片中，未写入常用记录`);
+        locEditedSinceClear = false;
+      }
+      if (noteEditedSinceClear) {
+        const rNote = pushRecentItem(RECENT_NOTE_KEY, item.cfg.note, MAX_RECENT_NOTE_LEN);
+        if (!rNote.ok) recentNotices.push('常用文字写入失败（存储受限）');
+        else if (rNote.skipped === 'coord') recentNotices.push('文字含经纬度，已保留在照片中，未写入本机常用记录');
+        else if (rNote.skipped === 'too_long') recentNotices.push(`文字超过 ${MAX_RECENT_NOTE_LEN} 字，已保留在照片中，未写入常用记录`);
+        noteEditedSinceClear = false;
+      }
+
+      if (Array.isArray(outNotices) && recentNotices.length) {
+        outNotices.push(...recentNotices);
+      }
+
+      renderList();
+      if (edId === curId) renderAllRecentBars();
+      const noticeTail = recentNotices.length ? `（提示：${recentNotices.join('；')}）` : '';
+      if (!keepOpen && edId === curId) {
+        showMsg(`✅ 已保存「照片 ${idx + 1}」的标注${noticeTail}`, recentNotices.length ? 'info' : 'ok', recentNotices.length ? 6000 : 2200);
+        edClose();
+      } else if (recentNotices.length && edId === curId && !Array.isArray(outNotices)) {
+        showEdMsg('ℹ️ ' + recentNotices.join('；'), 5500);
+      }
+      return true;
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function switchPhoto(delta) {
+    if (switching || saving) {
+      showEdMsg('正在保存当前照片，请稍候...');
+      return;
+    }
+    const idx = list.findIndex(x => x.id === edId);
+    if (idx < 0) return;
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= list.length) return;
+    const targetId = list[nextIdx].id;
+    const curId = edId;
+
+    switching = true;
+    try {
+      const carriedNotices = [];
+      if (draftDirty && draftCfg) {
+        const ok = await edSave(true, carriedNotices);
+        if (!ok) return;
+      }
+      if (edId !== curId) return;
+      edOpen(targetId, false);
+      if (carriedNotices.length) {
+        showEdMsg('ℹ️ 上一张：' + carriedNotices.join('；'), 6500);
+      }
+    } finally {
+      switching = false;
+    }
+  }
+
+  $('btnEdClose').onclick = requestEdClose;
+  $('btnEdSave').onclick = () => edSave(false);
+  $('btnPrev').onclick = () => switchPhoto(-1);
+  $('btnNext').onclick = () => switchPhoto(1);
+
+  // ===== 快捷调时间条（手机触控 + 长按连发 + 电脑左右切段/上下改数字） =====
+  let activeTimeKind = 'm';
+  let holdTimer = null;
+  let holdInterval = null;
+
+  function stopHoldRepeat() {
+    clearTimeout(holdTimer);
+    clearInterval(holdInterval);
+    holdTimer = null;
+    holdInterval = null;
+  }
+
+  function parseEditableTimeSpec(raw) {
+    if (!raw) return null;
+    const mFull = raw.match(/^(\d{4})-(\d{2})-(\d{2})(\s+)(\d{2}):(\d{2}):(\d{2})$/);
+    if (mFull) {
+      const Y = +mFull[1], M = +mFull[2], D = +mFull[3], h = +mFull[5], mi = +mFull[6], s = +mFull[7];
+      if (M < 1 || M > 12 || D < 1 || D > daysInMonth(Y, M) || h > 23 || mi > 59 || s > 59) return null;
+      const tOff = 10 + mFull[4].length;
+      return {
+        mode: 'full', Y, M, D, h, mi, s,
+        fields: [
+          { kind: 'Y', label: `${Y}年`, start: 0, end: 4, normStart: 0, normEnd: 4 },
+          { kind: 'M', label: `${mFull[2]}月`, start: 5, end: 7, normStart: 5, normEnd: 7 },
+          { kind: 'D', label: `${mFull[3]}日`, start: 8, end: 10, normStart: 8, normEnd: 10 },
+          { kind: 'h', label: `${mFull[5]}时`, start: tOff, end: tOff + 2, normStart: 11, normEnd: 13 },
+          { kind: 'm', label: `${mFull[6]}分`, start: tOff + 3, end: tOff + 5, normStart: 14, normEnd: 16 },
+          { kind: 's', label: `${mFull[7]}秒`, start: tOff + 6, end: tOff + 8, normStart: 17, normEnd: 19 }
+        ]
+      };
+    }
+    const mDate = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (mDate) {
+      const Y = +mDate[1], M = +mDate[2], D = +mDate[3];
+      if (M < 1 || M > 12 || D < 1 || D > daysInMonth(Y, M)) return null;
+      return {
+        mode: 'date', Y, M, D,
+        fields: [
+          { kind: 'Y', label: `${Y}年`, start: 0, end: 4, normStart: 0, normEnd: 4 },
+          { kind: 'M', label: `${mDate[2]}月`, start: 5, end: 7, normStart: 5, normEnd: 7 },
+          { kind: 'D', label: `${mDate[3]}日`, start: 8, end: 10, normStart: 8, normEnd: 10 }
+        ]
+      };
+    }
+    const mHMS = raw.match(/^(\d{2}):(\d{2}):(\d{2})$/);
+    if (mHMS) {
+      const h = +mHMS[1], mi = +mHMS[2], s = +mHMS[3];
+      if (h > 23 || mi > 59 || s > 59) return null;
+      return {
+        mode: 'hms', h, mi, s,
+        fields: [
+          { kind: 'h', label: `${mHMS[1]}时`, start: 0, end: 2, normStart: 0, normEnd: 2 },
+          { kind: 'm', label: `${mHMS[2]}分`, start: 3, end: 5, normStart: 3, normEnd: 5 },
+          { kind: 's', label: `${mHMS[3]}秒`, start: 6, end: 8, normStart: 6, normEnd: 8 }
+        ]
+      };
+    }
+    const mHM = raw.match(/^(\d{2}):(\d{2})$/);
+    if (mHM) {
+      const h = +mHM[1], mi = +mHM[2];
+      if (h > 23 || mi > 59) return null;
+      return {
+        mode: 'hm', h, mi,
+        fields: [
+          { kind: 'h', label: `${mHM[1]}时`, start: 0, end: 2, normStart: 0, normEnd: 2 },
+          { kind: 'm', label: `${mHM[2]}分`, start: 3, end: 5, normStart: 3, normEnd: 5 }
+        ]
+      };
+    }
+    return null;
+  }
+
+  function stepEditableTime(spec, kind, delta) {
+    const pad = n => String(n).padStart(2, '0');
+    if (spec.mode === 'full') {
+      let { Y, M, D, h, mi, s } = spec;
+      if (kind === 'Y') {
+        Y = clamp(Y + delta, 1980, 2099);
+        D = Math.min(D, daysInMonth(Y, M));
+      } else if (kind === 'M') {
+        const totalM = (Y * 12 + (M - 1)) + delta;
+        Y = clamp(Math.floor(totalM / 12), 1980, 2099);
+        M = ((totalM % 12) + 12) % 12 + 1;
+        D = Math.min(D, daysInMonth(Y, M));
+      } else {
+        const d = new Date(Date.UTC(Y, M - 1, D, h, mi, s));
+        if (kind === 'D') d.setUTCDate(d.getUTCDate() + delta);
+        else if (kind === 'h') d.setUTCHours(d.getUTCHours() + delta);
+        else if (kind === 'm') d.setUTCMinutes(d.getUTCMinutes() + delta);
+        else if (kind === 's') d.setUTCSeconds(d.getUTCSeconds() + delta);
+        Y = clamp(d.getUTCFullYear(), 1980, 2099);
+        M = d.getUTCMonth() + 1;
+        D = d.getUTCDate();
+        h = d.getUTCHours();
+        mi = d.getUTCMinutes();
+        s = d.getUTCSeconds();
+      }
+      return `${Y}-${pad(M)}-${pad(D)} ${pad(h)}:${pad(mi)}:${pad(s)}`;
+    }
+    if (spec.mode === 'date') {
+      let { Y, M, D } = spec;
+      if (kind === 'Y') {
+        Y = clamp(Y + delta, 1980, 2099);
+        D = Math.min(D, daysInMonth(Y, M));
+      } else if (kind === 'M') {
+        const totalM = (Y * 12 + (M - 1)) + delta;
+        Y = clamp(Math.floor(totalM / 12), 1980, 2099);
+        M = ((totalM % 12) + 12) % 12 + 1;
+        D = Math.min(D, daysInMonth(Y, M));
+      } else {
+        const d = new Date(Date.UTC(Y, M - 1, D));
+        d.setUTCDate(d.getUTCDate() + delta);
+        Y = clamp(d.getUTCFullYear(), 1980, 2099);
+        M = d.getUTCMonth() + 1;
+        D = d.getUTCDate();
+      }
+      return `${Y}-${pad(M)}-${pad(D)}`;
+    }
+    if (spec.mode === 'hms') {
+      const unit = kind === 'h' ? 3600 : (kind === 'm' ? 60 : 1);
+      let total = spec.h * 3600 + spec.mi * 60 + spec.s + delta * unit;
+      total = ((total % 86400) + 86400) % 86400;
+      return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+    }
+    let total = spec.h * 60 + spec.mi + (kind === 'h' ? delta * 60 : delta);
+    total = ((total % 1440) + 1440) % 1440;
+    return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+  }
+
+  function focusTimeFieldOnPc() {
+    if (isTouchLike || !draftCfg) return;
+    const input = $('edTxt');
+    const spec = parseEditableTimeSpec(input.value);
+    if (!spec) return;
+    let f = spec.fields.find(x => x.kind === activeTimeKind);
+    if (!f) {
+      f = spec.fields[spec.fields.length - 1];
+      activeTimeKind = f.kind;
+    }
+    try {
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(f.start, f.end);
+    } catch (_) {}
+  }
+
+  function renderTimeBar() {
+    const bar = $('timeBar');
+    const segsWrap = $('timeSegs');
+    if (!bar || !segsWrap || !draftCfg) return;
+    const spec = parseEditableTimeSpec(draftCfg.txt);
+    if (!spec) {
+      bar.classList.remove('on');
+      segsWrap.innerHTML = '';
+      return;
+    }
+    if (!spec.fields.some(f => f.kind === activeTimeKind)) {
+      activeTimeKind = spec.fields[spec.fields.length - 1].kind;
+    }
+    bar.classList.add('on');
+    segsWrap.innerHTML = '';
+    spec.fields.forEach(f => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tseg' + (f.kind === activeTimeKind ? ' ac' : '');
+      b.textContent = f.label;
+      b.onclick = () => {
+        activeTimeKind = f.kind;
+        kbdTarget = 'time';
+        renderTimeBar();
+        focusTimeFieldOnPc();
+      };
+      segsWrap.appendChild(b);
+    });
+
+    const picker = $('dtPicker');
+    if (picker) {
+      const pad = n => String(n).padStart(2, '0');
+      if (spec.mode === 'full') {
+        picker.value = `${spec.Y}-${pad(spec.M)}-${pad(spec.D)}T${pad(spec.h)}:${pad(spec.mi)}:${pad(spec.s)}`;
+      } else if (spec.mode === 'date') {
+        picker.value = `${spec.Y}-${pad(spec.M)}-${pad(spec.D)}T12:00:00`;
+      }
+    }
+  }
+
+  function applyTimeDeltaFromUI(delta) {
+    if (!draftCfg) return;
+    const spec = parseEditableTimeSpec(draftCfg.txt);
+    if (!spec) return;
+    if (!spec.fields.some(f => f.kind === activeTimeKind)) {
+      activeTimeKind = spec.fields[spec.fields.length - 1].kind;
+    }
+    const nextStr = stepEditableTime(spec, activeTimeKind, delta);
+    draftCfg.txt = nextStr;
+    draftDirty = true;
+    draftVersion++;
+    kbdTarget = 'time';
+    $('edTxt').value = nextStr;
+    renderTimeBar();
+    renderEditorCanvas();
+    focusTimeFieldOnPc();
+  }
+
+  function moveActiveSegment(dir) {
+    if (!draftCfg) return;
+    const spec = parseEditableTimeSpec(draftCfg.txt);
+    if (!spec) return;
+    let idx = spec.fields.findIndex(f => f.kind === activeTimeKind);
+    if (idx < 0) idx = spec.fields.length - 1;
+    idx = (idx + dir + spec.fields.length) % spec.fields.length;
+    activeTimeKind = spec.fields[idx].kind;
+    kbdTarget = 'time';
+    renderTimeBar();
+    focusTimeFieldOnPc();
+  }
+
+  function bindHoldStepButton(el, delta) {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      stopHoldRepeat();
+      applyTimeDeltaFromUI(delta);
+      holdTimer = setTimeout(() => {
+        holdInterval = setInterval(() => applyTimeDeltaFromUI(delta), 85);
+      }, 360);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, stopHoldRepeat));
+  }
+
+  $('btnSegPrev').onclick = () => moveActiveSegment(-1);
+  $('btnSegNext').onclick = () => moveActiveSegment(1);
+  bindHoldStepButton($('btnSegMinus'), -1);
+  bindHoldStepButton($('btnSegPlus'), 1);
+
+  $('dtPicker').parentElement.addEventListener('click', () => {
+    try { if (typeof $('dtPicker').showPicker === 'function') $('dtPicker').showPicker(); } catch (_) {}
+  });
+
+  $('dtPicker').onchange = e => {
+    if (!draftCfg || !e.target.value) return;
+    const m = e.target.value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::(\d{2}))?/);
+    if (!m) return;
+    const curSpec = parseEditableTimeSpec(draftCfg.txt);
+    const nextStr = (curSpec && curSpec.mode === 'date') ? m[1] : `${m[1]} ${m[2]}:${m[3] || '00'}`;
+    draftCfg.txt = nextStr;
+    draftDirty = true;
+    draftVersion++;
+    kbdTarget = 'time';
+    $('edTxt').value = nextStr;
+    renderTimeBar();
+    renderEditorCanvas();
+    focusTimeFieldOnPc();
+  };
+
+  // 字段绑定（统一递增 draftVersion，确保慢设备保存期间的持续输入永不丢失）
+  function isImeActive(e) {
+    return Boolean(imeComposing || (e && (e.isComposing || e.keyCode === 229)));
+  }
+  document.addEventListener('compositionstart', () => { imeComposing = true; }, true);
+  document.addEventListener('compositionend', () => { imeComposing = false; }, true);
+
+  $('edTxt').oninput = e => {
+    if (!draftCfg) return;
+    draftCfg.txt = e.target.value;
+    draftDirty = true;
+    draftVersion++;
+    renderTimeBar();
+    renderEditorCanvas();
+  };
+
+  $('edTxt').addEventListener('focus', () => { kbdTarget = 'time'; });
+  $('edTxt').addEventListener('click', () => {
+    kbdTarget = 'time';
+    const input = $('edTxt');
+    const spec = parseEditableTimeSpec(input.value);
+    if (!spec) return;
+    const pos = input.selectionStart;
+    const f = spec.fields.find(x => pos >= x.start && pos <= x.end);
+    if (f) {
+      activeTimeKind = f.kind;
+      renderTimeBar();
+      if (!isTouchLike) input.setSelectionRange(f.start, f.end);
+    }
+  });
+
+  $('edTxt').onkeydown = e => {
+    if (isImeActive(e)) return;
+    if (e.key === 'Enter') {
+      if (e.repeat) return;
+      e.preventDefault();
+      edSave(false);
+      return;
+    }
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    const input = $('edTxt');
+    const spec = parseEditableTimeSpec(input.value);
+    if (!spec) return;
+
+    const pos = input.selectionStart;
+    let curIdx = spec.fields.findIndex(x => pos >= x.start && pos <= x.end);
+    if (curIdx < 0) curIdx = spec.fields.findIndex(x => x.kind === activeTimeKind);
+    if (curIdx < 0) curIdx = 0;
+
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const dir = e.key === 'ArrowRight' ? 1 : -1;
+      const nextIdx = (curIdx + dir + spec.fields.length) % spec.fields.length;
+      const nf = spec.fields[nextIdx];
+      activeTimeKind = nf.kind;
+      input.setSelectionRange(nf.start, nf.end);
+      renderTimeBar();
+      return;
+    }
+
+    e.preventDefault();
+    const f = spec.fields[curIdx];
+    activeTimeKind = f.kind;
+    const delta = e.key === 'ArrowUp' ? 1 : -1;
+    const nextStr = stepEditableTime(spec, f.kind, delta);
+    input.value = nextStr;
+    input.setSelectionRange(f.normStart, f.normEnd);
+    draftCfg.txt = nextStr;
+    draftDirty = true;
+    draftVersion++;
+    renderTimeBar();
+    renderEditorCanvas();
+  };
+
+  function bindField(elId, prop) {
+    $(elId).oninput = e => {
+      if (!draftCfg) return;
+      draftCfg[prop] = e.target.value;
+      draftDirty = true;
+      draftVersion++;
+      if (prop === 'loc') locEditedSinceClear = true;
+      if (prop === 'note') noteEditedSinceClear = true;
+      renderEditorCanvas();
+    };
+  }
+  bindField('edNote', 'note');
+  bindField('edLoc', 'loc');
+  bindField('edCoord', 'coord');
+  bindField('edTitle', 'title');
+  bindField('edWeather', 'weather');
+  bindField('edAlt', 'alt');
+  bindField('edAuthor', 'author');
+
+  $('edWeek').onchange = e => {
+    if (!draftCfg) return;
+    draftCfg.showWeek = e.target.checked;
+    draftDirty = true;
+    draftVersion++;
+    renderEditorCanvas();
+  };
+
+  document.querySelectorAll('#weatherQuick button').forEach(btn => {
+    btn.onclick = () => {
+      if (!draftCfg) return;
+      const w = btn.dataset.w;
+      const cur = (draftCfg.weather || '').trim();
+      const tempMatch = cur.match(/(-?\d+(?:\.\d+)?\s*[℃°C])/i);
+      draftCfg.weather = tempMatch ? `${w} ${tempMatch[1]}` : w;
+      draftDirty = true;
+      draftVersion++;
+      $('edWeather').value = draftCfg.weather;
+      renderEditorCanvas();
+    };
+  });
+
+  $('btnTimeFull').onclick = () => {
+    if (!draftCfg) return;
+    draftCfg.txt = formatBeijing('full');
+    draftDirty = true;
+    draftVersion++;
+    kbdTarget = 'time';
+    $('edTxt').value = draftCfg.txt;
+    renderTimeBar();
+    renderEditorCanvas();
+    focusTimeFieldOnPc();
+    showEdMsg('已填入当前北京时间');
+  };
+  $('btnTimeDate').onclick = () => {
+    if (!draftCfg) return;
+    draftCfg.txt = formatBeijing('YMD');
+    draftDirty = true;
+    draftVersion++;
+    kbdTarget = 'time';
+    $('edTxt').value = draftCfg.txt;
+    renderTimeBar();
+    renderEditorCanvas();
+    focusTimeFieldOnPc();
+  };
+  $('btnTimeHM').onclick = () => {
+    if (!draftCfg) return;
+    draftCfg.txt = formatBeijing('hm');
+    draftDirty = true;
+    draftVersion++;
+    kbdTarget = 'time';
+    $('edTxt').value = draftCfg.txt;
+    renderTimeBar();
+    renderEditorCanvas();
+    focusTimeFieldOnPc();
+  };
+
+  // 本机 GPS 获取经纬度（绝不上传坐标到任何第三方地图服务；带竞态 token 保护）
+  $('btnGetGps').onclick = () => {
+    if (!draftCfg) return;
+    if (!navigator.geolocation) {
+      showEdMsg('当前浏览器不支持读取定位，请直接手动输入经纬度', 4000);
+      return;
+    }
+    const myGps = ++gpsToken;
+    const myOpen = openToken;
+    const btn = $('btnGetGps');
+    btn.disabled = true;
+    btn.textContent = '📍 定位中...';
+    showEdMsg('正在读取本机 GPS（不会上传第三方）...', 5000);
+
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        if (myGps !== gpsToken || myOpen !== openToken || !draftCfg) return;
+        btn.disabled = false;
+        btn.textContent = '📍 读本机定位';
+        const { latitude, longitude, altitude } = pos.coords;
+        draftCfg.coord = formatLatLon(latitude, longitude, draftCfg.coordFmt || 'dec');
+        $('edCoord').value = draftCfg.coord;
+        if (typeof altitude === 'number' && !Number.isNaN(altitude) && !draftCfg.alt) {
+          draftCfg.alt = `海拔 ${Math.round(altitude)}m`;
+          $('edAlt').value = draftCfg.alt;
+        }
+        draftDirty = true;
+        draftVersion++;
+        renderEditorCanvas();
+        showEdMsg('✅ 已读取本机 GPS 经纬度（电脑或挂代理时请核对准确度）', 4500);
+      },
+      err => {
+        if (myGps !== gpsToken || myOpen !== openToken) return;
+        btn.disabled = false;
+        btn.textContent = '📍 读本机定位';
+        const reason = err && err.code === 1
+          ? '未允许定位权限，请在浏览器里允许定位或直接手动输入'
+          : (err && err.code === 3 ? '室内/舱内 GPS 信号弱超时，请直接手动输入经纬度' : '无法获取定位，请直接手动输入经纬度');
+        showEdMsg('⚠️ ' + reason, 4500);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+
+  $('btnToggleCoordFmt').onclick = () => {
+    if (!draftCfg) return;
+    const parsed = parseLatLonPair(draftCfg.coord);
+    if (!parsed) {
+      showEdMsg('请先填入有效经纬度（如 31.2304, 121.4737 或点「读本机定位」）', 3800);
+      return;
+    }
+    const nextFmt = parsed.detectedFmt === 'dms' ? 'dec' : 'dms';
+    draftCfg.coordFmt = nextFmt;
+    draftCfg.coord = formatLatLon(parsed.lat, parsed.lon, nextFmt);
+    draftDirty = true;
+    draftVersion++;
+    $('edCoord').value = draftCfg.coord;
+    renderEditorCanvas();
+    showEdMsg(nextFmt === 'dms' ? '已切换为度分秒格式' : '已切换为十进制格式');
+  };
+
+  // 模板、样式、大小、透明度、颜色
+  document.querySelectorAll('#tplGrp .chip').forEach(el => {
+    el.onclick = () => {
+      if (!draftCfg) return;
+      const tpl = el.dataset.tpl;
+      draftCfg.tpl = tpl;
+      if (tpl === 'work' || tpl === 'geo') {
+        const curT = (draftCfg.title || '').trim();
+        if (!curT || curT === '现场记录' || curT === '经纬记录') {
+          draftCfg.title = tpl === 'geo' ? '经纬记录' : '现场记录';
+        }
+        draftCfg.style = 'box'; // 工程/经纬卡片默认配半透明底，切换为黑边阴影或纯文字也立即可区分
+        draftCfg.showWeek = true;
+        if (Math.abs(draftCfg.x - 0.5) < 0.03) draftCfg.x = 0.0;
+      } else if (tpl === 'clock') {
+        draftCfg.showWeek = true;
+        if (Math.abs(draftCfg.x - 0.5) < 0.03) draftCfg.x = 0.0;
+      }
+      draftDirty = true;
+      draftVersion++;
+      syncEditorControls();
+      renderEditorCanvas();
+    };
+  });
+
+  $('edSz').oninput = e => {
+    if (!draftCfg) return;
+    draftCfg.sz = parseInt(e.target.value, 10) || 56;
+    draftDirty = true;
+    draftVersion++;
+    $('szD').textContent = String(draftCfg.sz);
+    renderEditorCanvas();
+  };
+  $('edOp').oninput = e => {
+    if (!draftCfg) return;
+    draftCfg.op = parseInt(e.target.value, 10) || 95;
+    draftDirty = true;
+    draftVersion++;
+    $('opD').textContent = `${draftCfg.op}%`;
+    renderEditorCanvas();
+  };
+
+  document.querySelectorAll('#clrGrp .clr').forEach(el => {
+    el.onclick = () => {
+      if (!draftCfg) return;
+      draftCfg.cl = el.dataset.color;
+      draftDirty = true;
+      draftVersion++;
+      syncEditorControls();
+      renderEditorCanvas();
+    };
+  });
+  document.querySelectorAll('#styleGrp .chip').forEach(el => {
+    el.onclick = () => {
+      if (!draftCfg) return;
+      draftCfg.style = el.dataset.style;
+      draftDirty = true;
+      draftVersion++;
+      syncEditorControls();
+      renderEditorCanvas();
+    };
+  });
+  document.querySelectorAll('#posGrp .chip').forEach(el => {
+    el.onclick = () => {
+      if (!draftCfg) return;
+      const p = PRESET_POS[el.dataset.pos];
+      draftCfg.x = p.x;
+      draftCfg.y = p.y;
+      draftDirty = true;
+      draftVersion++;
+      kbdTarget = 'pos';
+      syncEditorControls();
+      renderEditorCanvas();
+      if (!isTouchLike && $('edC')) $('edC').focus({ preventScroll: true });
+    };
+  });
+
+  // ===== 零跳动平滑拖拽 =====
+  function clientToCanvas(e) {
+    const c = $('edC');
+    const rect = c.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    return {
+      x: (e.clientX - rect.left) * (c.width / rect.width),
+      y: (e.clientY - rect.top) * (c.height / rect.height)
+    };
+  }
+
+  $('edC').addEventListener('pointerdown', e => {
+    if (!draftCfg || !lastLayout) return;
+    const pt = clientToCanvas(e);
+    if (!pt) return;
+    e.preventDefault();
+    const lay = lastLayout;
+    const hitPad = Math.max(24, lay.fs * 0.4);
+    const inside =
+      pt.x >= lay.bx - hitPad &&
+      pt.x <= lay.bx + lay.boxW + hitPad &&
+      pt.y >= lay.by - hitPad &&
+      pt.y <= lay.by + lay.boxH + hitPad;
+
+    if (inside) {
+      grabDx = pt.x - lay.bx;
+      grabDy = pt.y - lay.by;
+    } else {
+      grabDx = lay.boxW / 2;
+      grabDy = lay.boxH / 2;
+      const newBx = pt.x - grabDx;
+      const newBy = pt.y - grabDy;
+      draftCfg.x = lay.availW > 0 ? clamp((newBx - lay.margin) / lay.availW, 0, 1) : 0.5;
+      draftCfg.y = lay.availH > 0 ? clamp((newBy - lay.margin) / lay.availH, 0, 1) : 0.5;
+      draftDirty = true;
+      draftVersion++;
+      syncPosChips();
+      renderEditorCanvas();
+    }
+
+    dragging = true;
+    kbdTarget = 'pos';
+    $('edC').classList.add('dragging');
+    try { $('edC').focus({ preventScroll: true }); } catch (_) {}
+    try { $('edC').setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  $('edC').addEventListener('pointermove', e => {
+    if (!dragging || !draftCfg || !lastLayout) return;
+    const pt = clientToCanvas(e);
+    if (!pt) return;
+    e.preventDefault();
+    const lay = lastLayout;
+    const newBx = pt.x - grabDx;
+    const newBy = pt.y - grabDy;
+    draftCfg.x = lay.availW > 0 ? clamp((newBx - lay.margin) / lay.availW, 0, 1) : 0.5;
+    draftCfg.y = lay.availH > 0 ? clamp((newBy - lay.margin) / lay.availH, 0, 1) : 0.5;
+    draftDirty = true;
+    draftVersion++;
+    syncPosChips();
+    renderEditorCanvas();
+  });
+
+  function stopDrag(e) {
+    if (!dragging) return;
+    resetDragState();
+    try { $('edC').releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+  $('edC').addEventListener('pointerup', stopDrag);
+  $('edC').addEventListener('pointercancel', stopDrag);
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      if ($('ed').classList.contains('on')) fitEditorCanvas();
+    }).observe($('edWrap'));
+  }
+  $('moreFields').addEventListener('toggle', () => requestAnimationFrame(fitEditorCanvas));
+
+  window.addEventListener('resize', () => {
+    if ($('ed').classList.contains('on')) fitEditorCanvas();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (isImeActive(e)) return;
+    if (e.key === 'Escape' && $('modalBg').classList.contains('on')) {
+      if (e.repeat) return;
+      e.preventDefault();
+      if (modalDismiss) modalDismiss();
+      return;
+    }
+    if (e.key === 'Escape' && $('saveOv').classList.contains('on')) {
+      if (e.repeat) return;
+      e.preventDefault();
+      closeSaveOverlay();
+      return;
+    }
+    if (!$('ed').classList.contains('on')) return;
+    if (e.key === 'Escape') {
+      if (e.repeat) return;
+      requestEdClose();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (e.repeat) return;
+      edSave(false);
+      return;
+    }
+    if (e.key === 'PageUp' || e.key === 'PageDown') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (list.length > 1) switchPhoto(e.key === 'PageUp' ? -1 : 1);
+      return;
+    }
+    const target = e.target;
+    const tag = target && target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!draftCfg) return;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+
+    // 焦点在时间条/时间按钮上，或刚打开照片处于调时间模式时：键盘方向键直接调时间，绝不误移字块
+    const inTimeArea = target && target.closest && (target.closest('#timeBar') || target.id === 'btnTimeFull' || target.id === 'btnTimeDate' || target.id === 'btnTimeHM');
+    if ((inTimeArea || (kbdTarget === 'time' && currentTab === 'content')) && parseEditableTimeSpec(draftCfg.txt)) {
+      e.preventDefault();
+      if (e.key === 'ArrowLeft') moveActiveSegment(-1);
+      else if (e.key === 'ArrowRight') moveActiveSegment(1);
+      else if (e.key === 'ArrowUp') applyTimeDeltaFromUI(1);
+      else if (e.key === 'ArrowDown') applyTimeDeltaFromUI(-1);
+      return;
+    }
+
+    // 焦点在画布上或「3. 位置大小」标签页时：键盘方向键微调标注位置（Shift 加速）
+    const step = e.shiftKey ? 0.04 : 0.008;
+    if (e.key === 'ArrowLeft') draftCfg.x = clamp(draftCfg.x - step, 0, 1);
+    else if (e.key === 'ArrowRight') draftCfg.x = clamp(draftCfg.x + step, 0, 1);
+    else if (e.key === 'ArrowUp') draftCfg.y = clamp(draftCfg.y - step, 0, 1);
+    else if (e.key === 'ArrowDown') draftCfg.y = clamp(draftCfg.y + step, 0, 1);
+    e.preventDefault();
+    draftDirty = true;
+    draftVersion++;
+    syncPosChips();
+    renderEditorCanvas();
+  });
+
+  // ===== 统一套用到全部（1 个清晰按钮 + 大白话选项弹窗，绝不误覆盖） =====
+  async function openApplyMenu() {
+    if (!list.length || busy) return;
+    if (list.length === 1) {
+      showMsg('当前只有 1 张照片，直接点照片编辑即可', 'info', 2500);
+      return;
+    }
+    const defaultTxt = (templateCfg.txt || '').trim() || formatBeijing('full');
+    const extraInfo = [
+      templateCfg.loc ? `地点：${templateCfg.loc}` : '',
+      templateCfg.coord ? `经纬：${templateCfg.coord}` : '',
+      templateCfg.note ? `文字：${templateCfg.note}` : ''
+    ].filter(Boolean).join('\n');
+
+    const body =
+      `想把刚才调好的内容怎么同步到全部 ${list.length} 张照片？\n\n` +
+      `• 「只统一外观和位置」：只同步卡片样式、字号、颜色和位置，保留每张图各自的时间、地点和文字。\n` +
+      `• 「同步外观 + 地点/文字(保各图时间)」：把样式连同地点、经纬度和文字同步到全部照片，同时保留各图各自已设好的时间。\n` +
+      (extraInfo ? `\n当前将同步的信息：\n${extraInfo}` : `\n（提示：每张图各自的时间仍可点开照片单独微调）`);
+
+    const choice = await askConfirm(
+      '统一套用到全部照片',
+      body,
+      '同步外观+地点/文字(保各图时间)',
+      false,
+      '只统一外观和位置'
+    );
+    if (!choice) return;
+    const styleOnly = choice === 'alt';
+
+    setBusy(true);
+    try {
+      showMsg('正在同步到全部照片...', 'info', 0);
+      let pendingCount = 0;
+      for (const item of list) {
+        if (styleOnly) {
+          item.cfg = {
+            ...item.cfg,
+            tpl: templateCfg.tpl,
+            sz: templateCfg.sz,
+            op: templateCfg.op,
+            style: templateCfg.style,
+            cl: templateCfg.cl,
+            x: templateCfg.x,
+            y: templateCfg.y,
+            showWeek: templateCfg.showWeek,
+            coordFmt: templateCfg.coordFmt
+          };
+        } else {
+          const ownTxt = (item.cfg.txt || '').trim();
+          item.cfg = {
+            ...templateCfg,
+            txt: item.saved ? ownTxt : ''
+          };
+          // 若同步后已含地点/经纬度/文字等实质内容，立即标为已设置并渲染缩略图预览，避免用户误以为未生效
+          if (hasStampContent(item.cfg)) {
+            item.saved = true;
+          }
+        }
+        if (!item.saved) pendingCount++;
+        await renderThumbnail(item);
+      }
+      hasUnexportedWork = true;
+      showMsg(
+        styleOnly
+          ? `✅ 已把样式和位置统一到全部 ${list.length} 张（未改动各图时间与文字）`
+          : (pendingCount > 0
+              ? `✅ 已把样式、地点与文字同步到 ${list.length} 张（保留各图各自时间；${pendingCount} 张尚未单独保存）`
+              : `✅ 已把样式、地点与文字同步到全部 ${list.length} 张（保留了各图各自时间）`),
+        'ok',
+        5000
+      );
+    } finally {
+      setBusy(false);
+      renderList();
+    }
+  }
+
+  $('btnApplyMenu').onclick = openApplyMenu;
+
+  $('btnClear').onclick = async () => {
+    if (!list.length || busy) return;
+    const ok = await askConfirm('清空照片列表？', `确定移除当前列表里的全部 ${list.length} 张照片吗？（不会删除设备里的原图）`, '确定清空');
+    if (!ok) return;
+    while (list.length) {
+      const item = list.pop();
+      if (item.url) URL.revokeObjectURL(item.url);
+      if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+    }
+    hasUnexportedWork = false;
+    $('errTip').style.display = 'none';
+    renderList();
+    showMsg('已清空列表', 'info', 2000);
+  };
+
+  // ===== 纯 JS 离线 ZIP 打包器 =====
+  const CRC_TABLE = (() => {
+    const tbl = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      tbl[i] = c >>> 0;
+    }
+    return tbl;
+  })();
+
+  function crc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function toDosDateTime(parsedDt) {
+    let Y, M, D, h, mi, sec;
+    if (parsedDt) {
+      Y = parsedDt.Y; M = parsedDt.M; D = parsedDt.D;
+      h = parsedDt.h; mi = parsedDt.mi; sec = parsedDt.sec;
+    } else {
+      const p = getBeijingDateParts();
+      Y = p.Y; M = +p.M; D = +p.D; h = +p.h; mi = +p.m; sec = +p.s;
+    }
+    const y = clamp(Y, 1980, 2107) - 1980;
+    const dosTime = ((h & 0x1F) << 11) | ((mi & 0x3F) << 5) | ((sec >> 1) & 0x1F);
+    const dosDate = ((y & 0x7F) << 9) | ((M & 0x0F) << 5) | (D & 0x1F);
+    return { dosTime, dosDate };
+  }
+
+  function buildZipBlob(entries) {
+    if (entries.length > 65535) throw new Error('单次打包数量超出 ZIP 上限，请分批导出');
+    const encoder = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const entry of entries) {
+      const nameBytes = encoder.encode(entry.name);
+      const data = entry.data;
+      if (offset + 30 + nameBytes.length + data.length > 0xFFFFFFFF) {
+        throw new Error('打包总大小超出上限，请改用「高清 JPG」或分批导出');
+      }
+      const crc = crc32(data);
+      const { dosTime, dosDate } = toDosDateTime(entry.dt);
+
+      const lh = new ArrayBuffer(30 + nameBytes.length);
+      const lv = new DataView(lh);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      new Uint8Array(lh, 30).set(nameBytes);
+
+      localParts.push(new Uint8Array(lh), data);
+
+      const ch = new ArrayBuffer(46 + nameBytes.length);
+      const cv = new DataView(ch);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      new Uint8Array(ch, 46).set(nameBytes);
+
+      centralParts.push(new Uint8Array(ch));
+      offset += lh.byteLength + data.length;
+    }
+
+    const centralSize = centralParts.reduce((sum, p) => sum + p.length, 0);
+    if (offset + centralSize + 22 > 0xFFFFFFFF) throw new Error('打包总大小超出上限，请分批导出');
+    const eocd = new ArrayBuffer(22);
+    const ev = new DataView(eocd);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+  }
+
+  // ===== 中性导出命名 =====
+  function buildExportPlan(items, ext) {
+    const used = new Set();
+    let seqNoDate = 1;
+    let firstYmd = null;
+
+    const plans = items.map(item => {
+      const dt = parseStampDateTime(item.cfg.txt);
+      if (dt && !firstYmd) firstYmd = dt.ymd;
+
+      let candidate = '';
+      if (dt && dt.hasTime) {
+        const stem = `IMG_${dt.ymd}_${dt.hms}`;
+        candidate = `${stem}.${ext}`;
+        let k = 1;
+        while (used.has(candidate.toLowerCase())) {
+          candidate = `${stem}_${String(k++).padStart(2, '0')}.${ext}`;
+        }
+      } else if (dt) {
+        let k = 1;
+        do {
+          candidate = `IMG_${dt.ymd}_${String(k++).padStart(3, '0')}.${ext}`;
+        } while (used.has(candidate.toLowerCase()));
+      } else {
+        do {
+          candidate = `IMG_${String(seqNoDate++).padStart(4, '0')}.${ext}`;
+        } while (used.has(candidate.toLowerCase()));
+      }
+      used.add(candidate.toLowerCase());
+      return { item, name: candidate, dt };
+    });
+
+    const zipName = firstYmd ? `IMG_${firstYmd}.zip` : 'photos.zip';
+    return { plans, zipName };
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      if (a.parentNode) a.parentNode.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 60000);
+  }
+
+  async function ensureAllPrepared() {
+    const unsaved = list.filter(x => !x.saved || !hasStampContent(x.cfg));
+    if (!unsaved.length) return true;
+    const defaultTxt = (templateCfg.txt || '').trim() || formatBeijing('full');
+    const ok = await askConfirm(
+      `还有 ${unsaved.length} 张照片没有单独设置`,
+      `如果现在直接导出，这些未设置的照片会自动按当前最近使用的模板与样式补上标注：\n「${defaultTxt}」\n\n是否继续导出？`,
+      '自动补上并导出'
+    );
+    if (!ok) return false;
+
+    for (const item of unsaved) {
+      item.cfg = {
+        ...templateCfg,
+        txt: (item.cfg.txt || '').trim() || defaultTxt
+      };
+      item.saved = true;
+      await renderThumbnail(item);
+    }
+    renderList();
+    return true;
+  }
+
+  // ===== 手机/鸿蒙直存相册预览层 =====
+  let savePreviewUrls = [];
+
+  function closeSaveOverlay() {
+    $('saveOv').classList.remove('on');
+    document.body.style.overflow = '';
+    $('saveBody').innerHTML = '';
+    while (savePreviewUrls.length) URL.revokeObjectURL(savePreviewUrls.pop());
+  }
+  $('btnSaveClose').onclick = closeSaveOverlay;
+
+  async function openSaveGallery() {
+    if (!list.length || busy) return;
+    const ready = await ensureAllPrepared();
+    if (!ready) return;
+
+    setBusy(true);
+    const snapshot = list.slice();
+    const fmt = $('expFmt').value;
+    const ext = fmt === 'png' ? 'png' : 'jpg';
+    const { plans } = buildExportPlan(snapshot, ext);
+
+    try {
+      const rendered = [];
+      for (let i = 0; i < plans.length; i++) {
+        showMsg(`正在生成第 ${i + 1} / ${plans.length} 张成品图...`, 'info', 0);
+        const { blob, mime } = await renderCleanOutput(plans[i].item, fmt);
+        rendered.push({ name: plans[i].name, blob, mime });
+      }
+
+      closeSaveOverlay();
+      const body = $('saveBody');
+      $('saveTitle').textContent = `已完成 ${rendered.length} 张（原图信息已清除）`;
+
+      const guide = document.createElement('div');
+      guide.className = 'sv-guide';
+      guide.innerHTML = '<strong>📱 鸿蒙 / 手机直接进相册方法：</strong><br>👆 <strong>长按下方照片 1 秒 → 点弹出的「保存图片」</strong>，就会直接存进手机【图库 / 相册】！<br><span style="color:#9ae6b4;font-size:12px">提示：纯血鸿蒙点“下载”默认存在「文件管理 → Download」，相册里不显示；用这里长按保存最省心。</span>';
+      body.appendChild(guide);
+
+      rendered.forEach((entry, idx) => {
+        const url = URL.createObjectURL(entry.blob);
+        savePreviewUrls.push(url);
+
+        const card = document.createElement('div');
+        card.className = 'sv-card';
+
+        const hd = document.createElement('div');
+        hd.className = 'sv-card-hd';
+        const left = document.createElement('span');
+        left.textContent = `第 ${idx + 1} 张 · ${entry.name}`;
+        const sz = document.createElement('span');
+        sz.className = 'sv-sz';
+        sz.textContent = `${(entry.blob.size / 1048576).toFixed(2)} MB`;
+        hd.append(left, sz);
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'sv-img-wrap';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = entry.name;
+        imgWrap.appendChild(img);
+
+        const ft = document.createElement('div');
+        ft.className = 'sv-card-ft';
+        const tip = document.createElement('span');
+        tip.className = 'sv-tip';
+        tip.textContent = '👆 长按上方图片 → 点「保存图片」直接进相册';
+        ft.appendChild(tip);
+
+        if (supportsFileShare) {
+          const shareBtn = document.createElement('button');
+          shareBtn.type = 'button';
+          shareBtn.className = 'btn sm b1';
+          shareBtn.textContent = '📤 分享/发微信';
+          shareBtn.onclick = async () => {
+            try {
+              const file = new File([entry.blob], entry.name, { type: entry.mime });
+              await navigator.share({ files: [file] });
+            } catch (_) {}
+          };
+          ft.appendChild(shareBtn);
+        }
+
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'btn sm b4';
+        dlBtn.textContent = '⬇️ 下载文件';
+        dlBtn.onclick = () => triggerDownload(entry.blob, entry.name);
+        ft.appendChild(dlBtn);
+
+        card.append(hd, imgWrap, ft);
+        body.appendChild(card);
+      });
+
+      hasUnexportedWork = false;
+      $('saveOv').classList.add('on');
+      document.body.style.overflow = 'hidden';
+      showMsg(`✅ 已生成 ${rendered.length} 张成品图，长按图片即可直接存进相册`, 'ok', 4000);
+    } catch (err) {
+      showMsg('生成成品图失败：' + (err && err.message ? err.message : String(err)), 'er', 5000);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runExport(mode) {
+    if (!list.length || busy) return;
+    const ready = await ensureAllPrepared();
+    if (!ready) return;
+
+    setBusy(true);
+    const snapshot = list.slice();
+    const fmt = $('expFmt').value;
+    const ext = fmt === 'png' ? 'png' : 'jpg';
+    const { plans, zipName } = buildExportPlan(snapshot, ext);
+
+    try {
+      if (mode === 'share') {
+        const files = [];
+        for (let i = 0; i < plans.length; i++) {
+          showMsg(`正在准备第 ${i + 1} / ${plans.length} 张照片...`, 'info', 0);
+          const { bytes, mime } = await renderCleanOutput(plans[i].item, fmt);
+          files.push(new File([bytes], plans[i].name, { type: mime }));
+        }
+        if (navigator.canShare && navigator.canShare({ files })) {
+          try {
+            await navigator.share({ files });
+            hasUnexportedWork = false;
+            showMsg(`✅ 已调起系统分享/保存（共 ${files.length} 张）`, 'ok', 4000);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') { showMsg('已取消分享', 'info', 2500); return; }
+          }
+        }
+        showMsg('当前浏览器不支持一次分享这么多图，请改点「📱 存到相册」或「📦 打包导出」', 'info', 5000);
+        return;
+      }
+
+      if (mode === 'zip') {
+        if (plans.length === 1) {
+          showMsg('正在生成并清理图片信息...', 'info', 0);
+          const { blob } = await renderCleanOutput(plans[0].item, fmt);
+          triggerDownload(blob, plans[0].name);
+          hasUnexportedWork = false;
+          const hint = isTouchLike
+            ? '（鸿蒙相册若看不到，请改点「📱 存到相册」长按图片保存，或到「文件管理 → Download」查看）'
+            : '（原图信息已清除）';
+          showMsg(`✅ 已导出：${plans[0].name}（约 ${(blob.size / 1048576).toFixed(2)} MB）${hint}`, 'ok', 6500);
+          return;
+        }
+
+        const entries = [];
+        let totalBytes = 0;
+        const maxZipBytes = 1536 * 1024 * 1024;
+        for (let i = 0; i < plans.length; i++) {
+          showMsg(`正在处理并清理第 ${i + 1} / ${plans.length} 张照片，请稍候...`, 'info', 0);
+          const { bytes } = await renderCleanOutput(plans[i].item, fmt);
+          totalBytes += bytes.length;
+          if (totalBytes > maxZipBytes) throw new Error('本次打包总大小超过 1.5GB，请切换为「高清 JPG」或分批导出');
+          entries.push({ name: plans[i].name, data: bytes, dt: plans[i].dt });
+        }
+        const zipBlob = buildZipBlob(entries);
+        triggerDownload(zipBlob, zipName);
+        hasUnexportedWork = false;
+        showMsg(`✅ 已打包导出 ${plans.length} 张照片：${zipName}（共 ${(totalBytes / 1048576).toFixed(2)} MB，双击解压即可查看）`, 'ok', 6500);
+        return;
+      }
+
+      if (!isFileProtocol && !isTouchLike && window.showDirectoryPicker) {
+        let dir = null;
+        try {
+          dir = await window.showDirectoryPicker();
+        } catch (err) {
+          if (err && err.name === 'AbortError') { showMsg('已取消导出', 'info', 2500); return; }
+          if (err && err.name === 'SecurityError') {
+            showMsg('浏览器不允许直接写入系统受保护目录，请改选新建文件夹或点绿色「打包导出 (ZIP)」', 'er', 6000);
+            return;
+          }
+          showMsg('无法打开文件夹：' + (err && err.message ? err.message : '未知错误'), 'er', 4500);
+          return;
+        }
+
+        for (let i = 0; i < plans.length; i++) {
+          showMsg(`正在保存到文件夹：第 ${i + 1} / ${plans.length} 张...`, 'info', 0);
+          const { blob } = await renderCleanOutput(plans[i].item, fmt);
+          const fh = await dir.getFileHandle(plans[i].name, { create: true });
+          const ws = await fh.createWritable();
+          try {
+            await ws.write(blob);
+            await ws.close();
+          } catch (writeErr) {
+            try { await ws.abort(); } catch (_) {}
+            throw writeErr;
+          }
+        }
+        hasUnexportedWork = false;
+        showMsg(`✅ 已将全部 ${plans.length} 张照片保存到你选择的文件夹`, 'ok', 5000);
+        return;
+      }
+
+      for (let i = 0; i < plans.length; i++) {
+        showMsg(`正在逐张下载第 ${i + 1} / ${plans.length} 张（若浏览器提示“允许下载多个文件”请点允许）...`, 'info', 0);
+        const { blob } = await renderCleanOutput(plans[i].item, fmt);
+        triggerDownload(blob, plans[i].name);
+        if (i < plans.length - 1) await new Promise(r => setTimeout(r, 400));
+      }
+      hasUnexportedWork = false;
+      showMsg(`✅ 已发出 ${plans.length} 张下载任务（鸿蒙相册若看不到，请改点「📱 存到相册」长按保存）`, 'ok', 6500);
+    } catch (err) {
+      showMsg('导出失败：' + (err && err.message ? err.message : String(err)), 'er', 6000);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  $('btnSaveGallery').onclick = openSaveGallery;
+  $('btnExportZip').onclick = () => runExport('zip');
+  $('btnExportEach').onclick = () => runExport('each');
+  $('btnShareFiles').onclick = () => runExport('share');
+
+  window.addEventListener('beforeunload', e => {
+    if (!updatingNow && list.length > 0 && hasUnexportedWork) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  renderList();
+})();
+</script>
+</body>
+</html>
