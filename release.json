@@ -1,0 +1,12 @@
+{
+  "version": "7.1.4",
+  "releasedAt": "2026-12-25 20:50",
+  "notes": "仅修复升级最后一次导航问题：1. 新版 SW 接管并确认缓存提交后，页面直接跳转普通首页走已验证缓存，不再依赖再次联网；2. 带 ?upd= 的异常导航遇到不完整 HTTP 200、HTTP 503 或断网时，直接回退已验证合格的新版缓存，绝不向用户展示残缺页或错误页。",
+  "integrity": {
+    "indexSha256": "c5ba4c243b0f81afa74ffcaccf4a016fd5758f8ef328bccb643c65257b62af9b",
+    "indexBytes": 159475,
+    "manifestSha256": "598bd93f7d8e7c6437b1f74e6d9e52f4b7c68b44a30c45ce1330431c4b685773",
+    "icon192Sha256": "1ab43544d2959ea0642286d33838b10839876f1fb7f81d00f9690e80bf714e34",
+    "icon512Sha256": "6480fa30e1e4c1a824725ba42db95d39666a8dfd7cfc1baf2476c25942472069"
+  }
+}
