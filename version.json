@@ -1,0 +1,4 @@
+{
+  "migrated": true,
+  "note": "Legacy v7.0.2/v7.1.0 updater endpoint retired to prevent old clients from touching unrelated caches. v7.1.2+ uses release.json with SHA-256 integrity verification."
+}
