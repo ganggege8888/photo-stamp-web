@@ -1,0 +1,17 @@
+{
+  "version": "7.2.7",
+  "versionCode": 8,
+  "tag": "v7.2.7",
+  "fileName": "photo-stamp-v7.2.7.apk",
+  "releasedAt": "2026-12-26 18:45",
+  "notes": "完成第七轮清理账本同路径多实例并发一致性修复：引入规范路径共享事务协调器（PathCoordinator）统一串行化代数分配与读写提升清理，并将 recoverAll() 升级为三阶段差量合并提交，杜绝旧恢复任务覆盖新实例已保存记录。",
+  "apkSize": 161475,
+  "apkSha256": "74e50bc8295dc495ae58d11a6c3bba220bb69c118b16791da2e89678cb3cb1ec",
+  "signerCertSha256": "817edf168acbd1458d9f90492a9802402d417c15a6eb218002cfe729e732fbe9",
+  "apkUrls": [
+    "https://gh-proxy.com/https://github.com/ganggege8888/photo-stamp-web/releases/download/v7.2.7/photo-stamp-v7.2.7.apk",
+    "https://ghfast.top/https://github.com/ganggege8888/photo-stamp-web/releases/download/v7.2.7/photo-stamp-v7.2.7.apk",
+    "https://github.com/ganggege8888/photo-stamp-web/releases/download/v7.2.7/photo-stamp-v7.2.7.apk"
+  ],
+  "signature": "0vzQQ4PxbiPbez1w12Vrha5vFQ1mlN+TiZXqQES3msYu/z7gAPYsPNjyV7tEz9yGkc4JVpSQdG2aIIxKumqxX37SKVqJsximt/78+N+GhaYq4huaIl+lC69XWDzfBUqaNuhyg6UK9uExaWDEggEF5zqngAws0waAoN02IJIwRtgAGzL+A0IXF0TbbJigLXQWKE+S7y4BvvUTHM030RWgd9oCXtADKovGucxd02qfNTbFK8VRPK7/HUdateUK6tAIY/gfzche1KfuaxqxXjSwG4FzYhptvtuC4OGSkaXJK3lREYiNr7lQuCy8qwkBMEiJAWwFf9ferq4m4yyvxvJ6KQ=="
+}

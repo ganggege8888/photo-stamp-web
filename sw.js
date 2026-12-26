@@ -1,4 +1,4 @@
-const APP_VERSION = '7.1.4';
+const APP_VERSION = '7.2.7';
 const CACHE_PREFIX = 'photo-stamp-cache-';
 const CACHE_VERSION = CACHE_PREFIX + 'v' + APP_VERSION;
 const CORE_ASSETS = [
@@ -10,8 +10,8 @@ const CORE_ASSETS = [
 ];
 // 由 scripts/build-dist.mjs 在构建 dist/ 时注入真实 SHA-256 哈希；强制校验，缺失或非法一律拒绝写入缓存
 const EXPECTED_INTEGRITY = {
-  './': 'c5ba4c243b0f81afa74ffcaccf4a016fd5758f8ef328bccb643c65257b62af9b',
-  './index.html': 'c5ba4c243b0f81afa74ffcaccf4a016fd5758f8ef328bccb643c65257b62af9b',
+  './': '3edfcf6532966c6d1eba967e10bc99d40acd96be91dcb70f8252f08731a71a80',
+  './index.html': '3edfcf6532966c6d1eba967e10bc99d40acd96be91dcb70f8252f08731a71a80',
   './manifest.webmanifest': '598bd93f7d8e7c6437b1f74e6d9e52f4b7c68b44a30c45ce1330431c4b685773',
   './icon-192.png': '1ab43544d2959ea0642286d33838b10839876f1fb7f81d00f9690e80bf714e34',
   './icon-512.png': '6480fa30e1e4c1a824725ba42db95d39666a8dfd7cfc1baf2476c25942472069'

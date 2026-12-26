@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="照片标注">
-<title>照片标注 v7.1.4</title>
+<title>照片标注 v7.2.7</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -203,7 +203,7 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
 <body>
 
 <div class="hd">
-  <h1>📷 照片标注 <span class="ver" id="verTag">v7.1.4</span></h1>
+  <h1>📷 照片标注 <span class="ver" id="verTag">v7.2.7</span></h1>
   <span class="badge priv" id="offBadge">北京时间 · 正在准备离线模式...</span>
   <div class="hd-acts">
     <button class="btn sm b4" id="btnCheckUpdate">🔄 检查更新</button>
@@ -439,7 +439,7 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
 
 <script>
 (() => {
-  const APP_VERSION = '7.1.4';
+  const APP_VERSION = '7.2.7';
   const APP_CACHE_PREFIX = 'photo-stamp-cache-';
   const $ = id => document.getElementById(id);
 
@@ -481,19 +481,30 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
   let cachedRemoteInfo = null;
 
   const isFileProtocol = location.protocol === 'file:';
-  const isTouchLike = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  const isNativeAndroid = !!(window.NativeStamp && typeof window.NativeStamp.beginGallerySave === 'function');
+  const isTouchLike = isNativeAndroid || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const canPickDirectory = !isNativeAndroid && !isTouchLike && typeof window.showDirectoryPicker === 'function';
 
-  if (isFileProtocol || isTouchLike) {
-    $('btnExportEach').textContent = '⬇️ 逐张下载';
-    $('btnExportEach').title = '逐张下载到设备默认下载目录';
-  }
-  if (isTouchLike) {
+  if (isNativeAndroid) {
     $('btnSaveGallery').className = 'btn b2';
-    $('btnExportZip').className = 'btn b3';
+    $('btnSaveGallery').textContent = '📱 一键存到相册';
+    $('btnSaveGallery').title = '直接将高清成品批量保存到手机相册';
+    $('btnExportZip').style.display = 'none';
+    $('btnExportEach').textContent = '👁️ 成品预览';
+    $('btnExportEach').title = '预览高清成品图';
   } else {
-    $('btnSaveGallery').className = 'btn b3';
-    $('btnSaveGallery').textContent = '👁️ 成品预览';
-    $('camBtn').style.display = 'none'; // 电脑端隐藏「直接拍照」，保持界面极简
+    if (!canPickDirectory) {
+      $('btnExportEach').textContent = '⬇️ 逐张下载';
+      $('btnExportEach').title = '逐张下载到设备默认下载目录';
+    }
+    if (isTouchLike) {
+      $('btnSaveGallery').className = 'btn b2';
+      $('btnExportZip').className = 'btn b3';
+    } else {
+      $('btnSaveGallery').className = 'btn b3';
+      $('btnSaveGallery').textContent = '👁️ 成品预览';
+      $('camBtn').style.display = 'none'; // 电脑端隐藏「直接拍照」，保持界面极简
+    }
   }
 
   let supportsFileShare = false;
@@ -550,6 +561,10 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
   function refreshOfflineBadge() {
     const el = $('offBadge');
     if (!el) return;
+    if (isNativeAndroid) {
+      el.textContent = '北京时间 · 离线可用（App 版）';
+      return;
+    }
     if (isFileProtocol) {
       el.textContent = '北京时间 · 本地离线可用';
       return;
@@ -938,7 +953,7 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
   }
   loadUiPrefs();
 
-  if (!isFileProtocol && 'serviceWorker' in navigator) {
+  if (!isNativeAndroid && !isFileProtocol && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
         swReg = reg;
@@ -1211,7 +1226,139 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
     }
   }
 
+  let nativeCheckSilent = false;
+  let cachedNativeUpdate = null;
+  let nativeBridgeToken = '';
+  // 由原生宿主在严格核验 Origin 后一次性注入令牌，注入后立即移除全局入口
+  if (isNativeAndroid) {
+    window.__psSetBridgeToken = t => {
+      if (!nativeBridgeToken && typeof t === 'string' && /^[0-9a-f]{32,}$/i.test(t)) {
+        nativeBridgeToken = t;
+        try { delete window.__psSetBridgeToken; } catch (_) { window.__psSetBridgeToken = null; }
+      }
+    };
+  }
+
+  window.__onNativeUpdateCheck = async function(res) {
+    const btn = $('btnCheckUpdate');
+    const silent = nativeCheckSilent;
+    if (!silent) btn.disabled = false;
+    if (!res || !res.ok) {
+      if (!silent) {
+        btn.textContent = '🔄 检查更新';
+        showMsg('当前未联网或无法连接更新地址，可继续离线使用 v' + APP_VERSION, 'info', 4500);
+      }
+      return;
+    }
+    cachedNativeUpdate = res;
+    if (res.hasUpdate) {
+      btn.textContent = `🆕 更新到 v${res.version}`;
+      btn.className = 'btn sm warn';
+      if (!silent) {
+        const unsavedWarn = list.length > 0
+          ? `\n\n⚠️ 注意：你当前列表里还有 ${list.length} 张照片，更新安装后页面会重启，建议先点「一键存到相册」后再更新！`
+          : '';
+        const sizeMb = res.apkSize > 0 ? `（约 ${(res.apkSize / 1048576).toFixed(2)} MB）` : '';
+        const body =
+          `当前版本：v${APP_VERSION}\n` +
+          `发现新版：v${res.version}${sizeMb}\n\n` +
+          `更新内容：\n${res.notes || '问题修复与体验优化'}` +
+          unsavedWarn;
+        const ok = await askConfirm('发现新版本，是否立即下载安装？', body, '立即下载更新');
+        if (ok) {
+          if (!nativeBridgeToken) {
+            showMsg('App 正在初始化安全通道，请稍后再试', 'info', 3500);
+            return;
+          }
+          updatingNow = true;
+          btn.disabled = true;
+          btn.textContent = '⬇️ 下载中...';
+          showMsg('正在连接加速线路下载新版，请稍候...', 'info', 0);
+          window.NativeStamp.downloadAndInstallApk(nativeBridgeToken, JSON.stringify({
+            version: res.version,
+            versionCode: res.versionCode,
+            tag: res.tag,
+            fileName: res.fileName,
+            releasedAt: res.releasedAt || '',
+            notes: res.notes || '',
+            apkSize: res.apkSize,
+            apkSha256: res.apkSha256,
+            signerCertSha256: res.signerCertSha256,
+            signature: res.signature,
+            apkUrls: res.apkUrls
+          }));
+        }
+      }
+    } else {
+      btn.textContent = '🔄 检查更新';
+      btn.className = 'btn sm b4';
+      if (!silent) showMsg(`✅ 当前已是最新版本（v${APP_VERSION}）`, 'ok', 3200);
+    }
+  };
+
+  window.__onNativeUpdateProgress = function(p) {
+    const btn = $('btnCheckUpdate');
+    if (!p) return;
+    if (p.stage === 'downloading' || p.stage === 'verifying') {
+      btn.disabled = true;
+      btn.textContent = p.stage === 'verifying' ? '🔐 校验中...' : `⬇️ ${p.percent || 0}%`;
+      showMsg(p.message || '正在下载新版...', 'info', 0);
+      return;
+    }
+    updatingNow = false;
+    btn.disabled = false;
+    if (p.stage === 'ready') {
+      btn.textContent = cachedNativeUpdate ? `🆕 安装 v${cachedNativeUpdate.version}` : '🔄 检查更新';
+      showMsg('✅ ' + (p.message || '已调起安装界面'), 'ok', 6500);
+    } else if (p.stage === 'need_install_perm') {
+      btn.textContent = cachedNativeUpdate ? `🆕 更新到 v${cachedNativeUpdate.version}` : '🔄 检查更新';
+      showMsg('⚠️ ' + (p.message || '请开启允许安装未知应用'), 'info', 7500);
+    } else {
+      btn.textContent = cachedNativeUpdate ? `🆕 重试更新 v${cachedNativeUpdate.version}` : '🔄 检查更新';
+      showMsg('⚠️ ' + (p.message || '更新失败，已保留当前可用版本'), 'er', 6500);
+    }
+  };
+
+  window.__handleNativeBack = function() {
+    if ($('modalBg').classList.contains('on')) {
+      if (modalDismiss) modalDismiss();
+      return true;
+    }
+    if ($('saveOv').classList.contains('on')) {
+      closeSaveOverlay();
+      return true;
+    }
+    if ($('ed').classList.contains('on')) {
+      edClose();
+      return true;
+    }
+    return false;
+  };
+
   async function checkUpdates(silent = false) {
+    if (isNativeAndroid) {
+      if (updatingNow) return;
+      if (!nativeBridgeToken) {
+        if (!silent) showMsg('App 正在初始化安全通道，请稍后再试', 'info', 3000);
+        return;
+      }
+      nativeCheckSilent = silent;
+      const btn = $('btnCheckUpdate');
+      if (!silent) {
+        btn.disabled = true;
+        btn.textContent = '🔄 检查中...';
+      }
+      try {
+        window.NativeStamp.checkApkUpdate(nativeBridgeToken);
+      } catch (_) {
+        if (!silent) {
+          btn.disabled = false;
+          btn.textContent = '🔄 检查更新';
+          showMsg('检查更新失败，可继续离线使用当前版本', 'info', 4000);
+        }
+      }
+      return;
+    }
     if (isFileProtocol) {
       if (!silent) showMsg('当前是本地离线单文件打开模式；部署到在线网址后可一键秒更新', 'info', 5000);
       return;
@@ -1262,7 +1409,7 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
   }
 
   $('btnCheckUpdate').onclick = () => checkUpdates(false);
-  if (!isFileProtocol) setTimeout(() => checkUpdates(true), 1800);
+  if (isNativeAndroid || !isFileProtocol) setTimeout(() => checkUpdates(true), 1800);
 
   // ===== 北京时间（固定 UTC+8）与星期计算 =====
   function getBeijingDateParts(date = new Date()) {
@@ -2494,6 +2641,7 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
         const snapCfg = { ...draftCfg, txt: (draftCfg.txt || '').trim() };
         item.cfg = snapCfg;
         item.saved = true;
+        item.nativeSavedKey = null;
         templateCfg = { ...snapCfg };
         saveUiPrefs(snapCfg);
         hasUnexportedWork = true;
@@ -3328,6 +3476,7 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
           }
         }
         if (!item.saved) pendingCount++;
+        item.nativeSavedKey = null;
         await renderThumbnail(item);
       }
       hasUnexportedWork = true;
@@ -3521,26 +3670,36 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
     }, 60000);
   }
 
-  async function ensureAllPrepared() {
+  async function confirmUnsavedBeforeExport() {
     const unsaved = list.filter(x => !x.saved || !hasStampContent(x.cfg));
-    if (!unsaved.length) return true;
+    if (!unsaved.length) return { ok: true, unsaved: [], defaultTxt: '' };
     const defaultTxt = (templateCfg.txt || '').trim() || formatBeijing('full');
     const ok = await askConfirm(
       `还有 ${unsaved.length} 张照片没有单独设置`,
       `如果现在直接导出，这些未设置的照片会自动按当前最近使用的模板与样式补上标注：\n「${defaultTxt}」\n\n是否继续导出？`,
       '自动补上并导出'
     );
-    if (!ok) return false;
+    return { ok: !!ok, unsaved, defaultTxt };
+  }
 
+  async function applyUnsavedBeforeExport(unsaved, defaultTxt) {
+    if (!unsaved || !unsaved.length) return;
     for (const item of unsaved) {
       item.cfg = {
         ...templateCfg,
         txt: (item.cfg.txt || '').trim() || defaultTxt
       };
       item.saved = true;
+      item.nativeSavedKey = null;
       await renderThumbnail(item);
     }
     renderList();
+  }
+
+  async function ensureAllPrepared() {
+    const { ok, unsaved, defaultTxt } = await confirmUnsavedBeforeExport();
+    if (!ok) return false;
+    await applyUnsavedBeforeExport(unsaved, defaultTxt);
     return true;
   }
 
@@ -3651,16 +3810,44 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
 
   async function runExport(mode) {
     if (!list.length || busy) return;
-    const ready = await ensureAllPrepared();
-    if (!ready) return;
+    let dir = null;
+    let pendingUnsaved = [];
+    let pendingDefaultTxt = '';
+
+    if (mode === 'each' && canPickDirectory) {
+      const prep = await confirmUnsavedBeforeExport();
+      if (!prep.ok) return;
+      pendingUnsaved = prep.unsaved;
+      pendingDefaultTxt = prep.defaultTxt;
+      try {
+        dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+      } catch (err) {
+        if (err && err.name === 'AbortError') { showMsg('已取消导出', 'info', 2500); return; }
+        if (err && err.name === 'SecurityError') {
+          const extra = isFileProtocol
+            ? '（若直接双击本地文件被浏览器拦截，请改用在线网址桌面版或点绿色「打包导出 (ZIP)」；若选了桌面/系统根目录，请在里面新建子文件夹再选）'
+            : '（浏览器不允许直接写入桌面根目录或系统受保护目录，请在里面新建一个子文件夹再选，或点绿色「打包导出 (ZIP)」）';
+          showMsg('无法直接写入所选文件夹' + extra, 'er', 7500);
+          return;
+        }
+        showMsg('无法打开文件夹：' + (err && err.message ? err.message : '未知错误'), 'er', 4500);
+        return;
+      }
+    } else {
+      const ready = await ensureAllPrepared();
+      if (!ready) return;
+    }
 
     setBusy(true);
-    const snapshot = list.slice();
-    const fmt = $('expFmt').value;
-    const ext = fmt === 'png' ? 'png' : 'jpg';
-    const { plans, zipName } = buildExportPlan(snapshot, ext);
-
     try {
+      if (pendingUnsaved.length) {
+        await applyUnsavedBeforeExport(pendingUnsaved, pendingDefaultTxt);
+      }
+      const snapshot = list.slice();
+      const fmt = $('expFmt').value;
+      const ext = fmt === 'png' ? 'png' : 'jpg';
+      const { plans, zipName } = buildExportPlan(snapshot, ext);
+
       if (mode === 'share') {
         const files = [];
         for (let i = 0; i < plans.length; i++) {
@@ -3712,20 +3899,7 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
         return;
       }
 
-      if (!isFileProtocol && !isTouchLike && window.showDirectoryPicker) {
-        let dir = null;
-        try {
-          dir = await window.showDirectoryPicker();
-        } catch (err) {
-          if (err && err.name === 'AbortError') { showMsg('已取消导出', 'info', 2500); return; }
-          if (err && err.name === 'SecurityError') {
-            showMsg('浏览器不允许直接写入系统受保护目录，请改选新建文件夹或点绿色「打包导出 (ZIP)」', 'er', 6000);
-            return;
-          }
-          showMsg('无法打开文件夹：' + (err && err.message ? err.message : '未知错误'), 'er', 4500);
-          return;
-        }
-
+      if (dir) {
         for (let i = 0; i < plans.length; i++) {
           showMsg(`正在保存到文件夹：第 ${i + 1} / ${plans.length} 张...`, 'info', 0);
           const { blob } = await renderCleanOutput(plans[i].item, fmt);
@@ -3759,9 +3933,116 @@ details.more-box[open] summary{margin-bottom:8px;border-bottom:1px solid #282f3d
     }
   }
 
-  $('btnSaveGallery').onclick = openSaveGallery;
+  function bytesToBase64Chunk(u8) {
+    let bin = '';
+    for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+    return btoa(bin);
+  }
+
+  function computeNativeSaveKey(item, fmt) {
+    return JSON.stringify({ fmt, cfg: item && item.cfg ? item.cfg : {} });
+  }
+
+  async function saveSingleToNativeGallery(bytes, name, mime) {
+    if (!nativeBridgeToken) {
+      throw new Error('App 正在初始化安全通道，请稍后再试');
+    }
+    const startRes = JSON.parse(window.NativeStamp.beginGallerySave(nativeBridgeToken, name, mime));
+    if (!startRes || !startRes.ok || !startRes.token) {
+      throw new Error((startRes && startRes.error) || '初始化相册保存失败');
+    }
+    const token = startRes.token;
+    const CHUNK_SIZE = 192 * 1024; // 192KB 分片， Base64 后远低于原生 384KB 上限
+    try {
+      for (let off = 0; off < bytes.length; off += CHUNK_SIZE) {
+        const slice = bytes.subarray(off, Math.min(bytes.length, off + CHUNK_SIZE));
+        const r = JSON.parse(window.NativeStamp.appendGalleryChunk(nativeBridgeToken, token, bytesToBase64Chunk(slice)));
+        if (!r || !r.ok) throw new Error((r && r.error) || '写入相册数据失败');
+      }
+      const fin = JSON.parse(window.NativeStamp.finishGallerySave(nativeBridgeToken, token));
+      if (!fin || !fin.ok) {
+        const err = new Error((fin && fin.error) || '保存到相册失败');
+        if (fin && fin.needPermission) err.needPermission = true;
+        throw err;
+      }
+      return fin.location || '相册 / 照片标注';
+    } catch (e) {
+      try { window.NativeStamp.abortGallerySave(nativeBridgeToken, token); } catch (_) {}
+      throw e;
+    }
+  }
+
+  async function saveAllToNativeGallery() {
+    if (!list.length || busy) return;
+    const ready = await ensureAllPrepared();
+    if (!ready) return;
+
+    const fmt = $('expFmt').value;
+    const ext = fmt === 'png' ? 'png' : 'jpg';
+    const snapshot = list.slice();
+    const { plans } = buildExportPlan(snapshot, ext);
+
+    let pendingPlans = plans.filter(p => p.item.nativeSavedKey !== computeNativeSaveKey(p.item, fmt));
+    let skippedCount = plans.length - pendingPlans.length;
+    if (!pendingPlans.length) {
+      const okResave = await askConfirm(
+        '照片已存入相册',
+        `当前全部 ${plans.length} 张照片均已存入相册且未修改，是否重新再保存一份？`,
+        '重新保存'
+      );
+      if (!okResave) return;
+      pendingPlans = plans;
+      skippedCount = 0;
+      // R72-05-B：用户明确确认主动重存后，先清空本次待重存照片的既往保存标记；
+      // 成功者回写新标记，失败者保持未完成，下一次点击仅重试本次失败项
+      for (const p of pendingPlans) {
+        p.item.nativeSavedKey = null;
+      }
+    }
+
+    setBusy(true);
+    let succeeded = 0;
+    let failed = 0;
+    let firstErr = null;
+    let lastLoc = '相册 / 照片标注';
+    try {
+      for (let i = 0; i < pendingPlans.length; i++) {
+        const plan = pendingPlans[i];
+        showMsg(`正在直接存入相册：第 ${i + 1} / ${pendingPlans.length} 张（原图信息已清除）...`, 'info', 0);
+        try {
+          const { bytes, mime } = await renderCleanOutput(plan.item, fmt);
+          lastLoc = await saveSingleToNativeGallery(bytes, plan.name, mime);
+          plan.item.nativeSavedKey = computeNativeSaveKey(plan.item, fmt);
+          succeeded++;
+        } catch (err) {
+          failed++;
+          if (!firstErr) firstErr = err;
+          if (err && err.needPermission) break;
+        }
+      }
+
+      if (failed === 0) {
+        hasUnexportedWork = false;
+        const skipTip = skippedCount > 0 ? `（跳过未改动的 ${skippedCount} 张已存照片）` : '';
+        showMsg(`✅ 已成功存入 ${succeeded} 张高清照片到手机相册（${lastLoc}）${skipTip}`, 'ok', 6500);
+      } else {
+        hasUnexportedWork = true;
+        const remain = pendingPlans.length - succeeded;
+        if (firstErr && firstErr.needPermission) {
+          showMsg(`⚠️ 已成功存入 ${succeeded} 张，其余 ${remain} 张待允许存储权限后再点「一键存到相册」继续（已成功的不会重复保存）`, 'info', 7500);
+        } else {
+          const reason = firstErr && firstErr.message ? firstErr.message : String(firstErr);
+          showMsg(`⚠️ 批量保存部分失败：成功 ${succeeded} 张，失败 ${failed} 张（${reason}）。再次点击将仅重试未成功的 ${remain} 张`, 'er', 8000);
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  $('btnSaveGallery').onclick = () => isNativeAndroid ? saveAllToNativeGallery() : openSaveGallery();
   $('btnExportZip').onclick = () => runExport('zip');
-  $('btnExportEach').onclick = () => runExport('each');
+  $('btnExportEach').onclick = () => isNativeAndroid ? openSaveGallery() : runExport('each');
   $('btnShareFiles').onclick = () => runExport('share');
 
   window.addEventListener('beforeunload', e => {
